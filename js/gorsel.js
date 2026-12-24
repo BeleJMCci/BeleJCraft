@@ -26,14 +26,18 @@ GORSEL.yerlestir=(px,maxT)=>{const AREA=1<<25;
 // Bir doku hücresinin UV aralığı: [u0,u1,vAlt,vÜst] (kenardan 0.25 piksel içeride)
 GORSEL.uvOf=r=>{const e=.25,W=GORSEL.W,H=GORSEL.H;return[(r.x+e)/W,(r.x+r.w-e)/W,1-(r.y+r.h-e)/H,1-(r.y+e)/H]};
 GORSEL.yukle=p=>new Promise(r=>{if(!p)return r(null);const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);
-  i.src='gorseller/'+p+'?t='+GORSEL.t});
+  i.src='gorseller/'+p+(location.protocol==='file:'?'':'?t='+GORSEL.t)});
+// file:// modunda fetch() çoğu tarayıcıda CORS nedeniyle engellendiği için
+// aynı yerel JSON dosyasını XMLHttpRequest ile okumayı dener. HTTP/WebView sunucusunda fetch kullanılır.
+GORSEL.jsonOku=()=>new Promise((resolve,reject)=>{
+  const url='gorseller/gorseller.json'+(location.protocol==='file:'?'':'?t='+GORSEL.t);
+  if(location.protocol==='file:'){
+    const x=new XMLHttpRequest();x.open('GET',url,true);x.onload=()=>{try{if(x.status!==0&&x.status!==200)throw Error('gorseller.json HTTP '+x.status);resolve(JSON.parse(x.responseText))}catch(e){reject(e)}};x.onerror=()=>reject(Error('Yerel gorseller.json okunamadı; WebView dosya erişim iznini kontrol edin.'));x.send();
+  }else fetch(url,{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('gorseller.json HTTP '+r.status);return r.json()}).then(resolve,reject);
+});
 GORSEL.init=async()=>{let cfg={};
-  try{
-    if(location.protocol==='file:')throw Error('file:// desteklenmiyor');
-    const r=await fetch('gorseller/gorseller.json?t='+GORSEL.t,{cache:'no-store'});
-    if(!r.ok)throw Error('gorseller.json HTTP '+r.status);
-    cfg=await r.json();
-  }catch(e){GORSEL.hata="Görseller okunamadı: "+e.message+". Oyunu baslat.bat ile açın. Görseller gorseller.json içindeki dosya yollarından yüklenir; paket veya Base64 yedeği kullanılmaz."}
+  try{cfg=await GORSEL.jsonOku()}
+  catch(e){GORSEL.hata="Görseller okunamadı: "+e.message+". index.html yerel açılışında tarayıcı dosya erişimini engelliyorsa baslat.bat ile sunucu modunu kullanın. Görseller yalnızca gorseller.json içindeki gerçek dosya yollarından yüklenir; Base64 yedeği kullanılmaz."}
   GORSEL.cfg=cfg;TS=cfg.doku_boyutu||16;
   const paths=new Set(Object.values(cfg.dokular||{}).map(gp));
   for(const g of['esyalar','moblar','arayuz','efektler','oyuncu'])for(const v of Object.values(cfg[g]||{}))paths.add(gp(v));
