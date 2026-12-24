@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BeleJCraft Editör</title>
+<style>
+:root{--bg:#1b1d20;--pn:#25282c;--pn2:#2e3238;--ln:#40454d;--tx:#e8eaed;--sb:#9aa0a8;--ac:#3fa66a;--ac2:#4fc27e;--rd:#c44;--ck1:#555;--ck2:#444}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font:14px system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,input,select{font:inherit;color:var(--tx)}
+button{background:var(--pn2);border:1px solid var(--ln);border-radius:6px;padding:7px 12px;cursor:pointer}
+button:hover:not(:disabled){background:#3a3f47}
+button:disabled{opacity:.4;cursor:default}
+button.ana{background:var(--ac);border-color:var(--ac)}button.ana:hover:not(:disabled){background:var(--ac2)}
+button.tehlike{border-color:#7a3333;color:#f5a0a0}button.tehlike:hover:not(:disabled){background:#5a2626}
+button.sec{background:var(--ac);border-color:var(--ac)}
+input[type=text],input[type=number],select{background:#16181a;border:1px solid var(--ln);border-radius:6px;padding:6px 8px;width:100%}
+header{display:flex;align-items:center;gap:12px;padding:8px 14px;background:var(--pn);border-bottom:1px solid var(--ln);flex-wrap:wrap}
+header h1{font-size:16px;margin:0;white-space:nowrap}
+#kaynak{color:var(--sb);font-size:12px}
+#kirli{color:#f1c35b;font-size:12px}
+.sag{margin-left:auto;display:flex;gap:8px}
+main{flex:1;display:grid;grid-template-columns:270px minmax(300px,1fr) 310px;min-height:0}
+aside,section{min-height:0;overflow:auto}
+#sol{background:var(--pn);border-right:1px solid var(--ln);display:flex;flex-direction:column}
+#sag{background:var(--pn);border-left:1px solid var(--ln);padding:12px;display:flex;flex-direction:column;gap:14px}
+#sol .ust{display:flex;gap:8px;align-items:center;padding:10px;border-bottom:1px solid var(--ln)}
+.arti{width:40px;height:40px;font-size:26px;line-height:1;padding:0;background:var(--ac);border-color:var(--ac);flex:none}
+#sekmeler{display:flex;flex-wrap:wrap;gap:4px}
+#sekmeler button{padding:3px 8px;font-size:12px}
+#sekmeler button.on{background:var(--ac);border-color:var(--ac)}
+#arti-menu{padding:10px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--ln)}
+#arti-menu b{font-size:13px}
+#liste{padding:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:8px;align-content:start;overflow:auto;flex:1}
+.k{cursor:pointer;text-align:center;border:2px solid transparent;border-radius:6px;padding:4px 2px;font-size:10px;word-break:break-all;min-width:0}
+.k:hover{background:var(--pn2)}
+.k.on{border-color:var(--ac2);background:#2c3a32}
+.k.eksik canvas{outline:2px dashed var(--rd)}
+.k.yeni canvas{outline:2px solid #f1c35b}
+.k canvas,.kare{width:32px;height:32px;image-rendering:pixelated;display:block;margin:0 auto 3px}
+.k canvas{background:repeating-conic-gradient(var(--ck1) 0 25%,var(--ck2) 0 50%) 0 0/8px 8px}
+.k span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#orta{display:flex;flex-direction:column;align-items:center;padding:12px;gap:10px}
+#arac{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center}
+#arac button.on{background:var(--ac);border-color:var(--ac)}
+#arac .ayr{width:1px;height:26px;background:var(--ln);margin:0 4px}
+#tuval{position:relative;width:512px;max-width:100%;aspect-ratio:1;background:repeating-conic-gradient(var(--ck1) 0 25%,var(--ck2) 0 50%) 0 0/32px 32px;border:2px solid var(--ln);touch-action:none}
+#ed{width:100%;height:100%;image-rendering:pixelated;cursor:crosshair;display:block}#ed.el{cursor:grab}#ed.tut{cursor:grabbing}#yakinT{min-width:48px;text-align:center;font-size:12px;color:var(--sb)}#arac button.kucuk2{padding:5px 9px}
+#bos{position:absolute;inset:0;display:grid;place-items:center;color:var(--sb);text-align:center;padding:20px;pointer-events:none}
+#bilgi{color:var(--sb);font-size:12px;min-height:16px}
+h3{margin:0 0 6px;font-size:13px;color:var(--sb);text-transform:uppercase;letter-spacing:.5px}
+.sat{display:flex;gap:6px;align-items:center}
+#renk{width:46px;height:38px;padding:0;border:1px solid var(--ln);background:none;border-radius:6px;cursor:pointer;flex:none}
+#hex{font-family:monospace}
+#alfa{width:100%}
+.pal{display:flex;flex-wrap:wrap;gap:3px;margin-top:6px}
+.pal i{width:18px;height:18px;border:1px solid #0008;border-radius:3px;cursor:pointer;display:block;background-image:linear-gradient(var(--c),var(--c)),repeating-conic-gradient(var(--ck1) 0 25%,var(--ck2) 0 50%);background-size:100% 100%,8px 8px}
+.pal i:hover{outline:2px solid #fff}
+#boyutlar{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#boyutlar button.on{background:var(--ac);border-color:var(--ac)}
+#bek{background:#1d2a24;border:1px solid #35574a;border-radius:8px;padding:10px;font-size:12.5px;line-height:1.5}
+#bek ul{margin:6px 0 0;padding-left:18px}
+#bek code,.kod{background:#0006;padding:1px 5px;border-radius:4px;font-family:monospace;font-size:12px}
+#bek .uy{color:#f1c35b}
+label.k2,div.k2{display:block;font-size:12px;color:var(--sb);margin:6px 0 3px}
+#yHata{color:#f5a0a0;font-size:12.5px;min-height:18px;margin-top:8px}
+main.editor-wide{grid-template-columns:minmax(0,1fr)}#editorNav{display:flex;gap:5px;align-items:center;padding:7px 12px;background:var(--pn);border-bottom:1px solid var(--ln);overflow-x:auto}#editorNav button{white-space:nowrap}#editorNav button.on{background:var(--ac);border-color:var(--ac)}#yonetimPanel{width:100%;max-width:1050px;align-self:stretch;overflow:auto;padding:8px 12px}#yonetimPanel h2{font-size:18px;margin:2px 0 12px}#yonetimPanel .yonetimGovde{display:grid;grid-template-columns:minmax(220px,300px) minmax(300px,1fr);gap:14px;align-items:start}#yonetimPanel .kayitListe{display:flex;flex-direction:column;gap:5px;max-height:65vh;overflow:auto;background:var(--pn);padding:8px;border:1px solid var(--ln);border-radius:8px}#yonetimPanel .kayitListe button{text-align:left;display:flex;justify-content:space-between;align-items:center;gap:8px}.kayitListe button .ad{display:flex;align-items:center;gap:6px;min-width:0}.kayitListe img,.onizResim{width:24px;height:24px;image-rendering:pixelated;background:#222;border:1px solid var(--ln);border-radius:3px;flex:none}.onizResim{width:48px;height:48px}.sivilar{grid-column:1/-1;display:grid;gap:6px;padding:8px;border:1px solid var(--ln);border-radius:6px}.sivilar .satir{display:grid;grid-template-columns:minmax(120px,1fr) 24px minmax(160px,1.4fr);gap:8px;align-items:center}.sivilar .satir.pasif select{opacity:.45}.uyari{color:#f6c35b;font-size:12px}#yonetimPanel .kayitListe button.on{border-color:var(--ac);background:#2c3a32}#yonetimPanel .formGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#yonetimPanel .alan{min-width:0}#yonetimPanel .alan.full{grid-column:1/-1}#yonetimPanel label{display:block;font-size:12px;color:var(--sb);margin:0 0 4px}#yonetimPanel input,#yonetimPanel select{width:100%;min-width:0;background:#16181a;border:1px solid var(--ln);border-radius:6px;padding:7px;color:var(--tx)}#yonetimPanel input[type=checkbox]{width:auto}#yonetimPanel .eylem{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}#yonetimPanel .ipucu{color:var(--sb);font-size:12px;margin:6px 0}@media(max-width:760px){#yonetimPanel .yonetimGovde{grid-template-columns:1fr}#yonetimPanel .formGrid{grid-template-columns:1fr}}
+#durum{padding:6px 14px;background:var(--pn);border-top:1px solid var(--ln);font-size:12.5px;color:var(--sb);min-height:30px}
+#durum.ok{color:#8fe0ad}#durum.hata{color:#f5a0a0}
+dialog{background:var(--pn);color:var(--tx);border:1px solid var(--ln);border-radius:10px;padding:18px;width:min(92vw,420px)}
+dialog::backdrop{background:#000a}
+dialog h2{margin:0 0 10px;font-size:16px}
+dialog .sat{margin-top:12px;justify-content:flex-end}
+.ipucu{font-size:11.5px;color:var(--sb);margin-top:3px}
+@media(max-width:900px){main{grid-template-columns:1fr;overflow:auto}body{overflow:auto}#sol{max-height:300px}}
+#yonetimPanel .isikSat{display:grid;grid-template-columns:minmax(0,1fr) 80px;gap:10px;align-items:center}#yonetimPanel .isikSat input[type=range]{padding:0;accent-color:#f1c35b}
+#yonetimPanel .liste2{display:grid;gap:6px;padding:8px;border:1px solid var(--ln);border-radius:6px;background:var(--pn)}#yonetimPanel .liste2 .satir{display:grid;grid-template-columns:minmax(0,1fr) 72px 72px 34px;gap:6px;align-items:center}#yonetimPanel .liste2 .satir.baslik{font-size:11px;color:var(--sb)}button.kucuk{padding:4px 9px;font-size:12px;white-space:nowrap}
+#yonetimPanel .yuzGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#yonetimPanel .yuzGrid label{font-size:11.5px}
+#yonetimPanel .coklu{padding:8px;border:1px solid var(--ln);border-radius:6px;background:var(--pn)}#yonetimPanel .coklu>label{font-size:12.5px}#yonetimPanel .coklu .say{color:var(--sb)}#yonetimPanel .coklu [data-ara]{margin-bottom:6px}#yonetimPanel .coklu .liste{max-height:150px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:3px 10px}#yonetimPanel .coklu .liste label{display:flex;gap:6px;align-items:center;margin:0;padding:2px 4px;border-radius:4px;color:var(--tx);font-size:12.5px;cursor:pointer}#yonetimPanel .coklu .liste label.on{background:#2c3a32}#yonetimPanel .coklu .liste small{color:var(--sb)}
+#yonetimPanel .sesKutu{padding:10px;border:1px solid var(--ln);border-radius:8px;background:var(--pn)}#yonetimPanel .sesSatir{display:flex;gap:10px;align-items:center;justify-content:space-between}#yonetimPanel .sesAd{font-family:monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#yonetimPanel .sesKutu audio{width:100%;margin-top:8px}
+.tarifGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.tarifGrid select{padding:4px;font-size:12px}
+@media(max-width:760px){#yonetimPanel .yuzGrid{grid-template-columns:1fr 1fr}}
+.pkHost{min-width:0}
+.pkBtn{display:flex;align-items:center;gap:6px;width:100%;min-width:0;text-align:left;padding:5px 8px}
+.pkBtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.pkBtn canvas{width:24px;height:24px;flex:none;image-rendering:pixelated;border-radius:3px;background:repeating-conic-gradient(var(--ck1) 0 25%,var(--ck2) 0 50%) 0 0/8px 8px}
+.pkBtn:disabled{opacity:.6}
+#pkPop{position:fixed;z-index:9999;width:300px;max-height:360px;overflow:auto;background:var(--pn);border:1px solid var(--ln);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.5);padding:4px}
+#pkPop .pkRow{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:none;padding:4px 6px;border-radius:5px}
+#pkPop .pkRow:hover{background:var(--pn2)}
+#pkPop .pkRow.on{background:#2c3a32}
+#pkPop .pkRow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#pkPop .pkRow small{color:var(--sb);margin-left:auto;flex:none}
+#pkPop .pkRow canvas{width:24px;height:24px;flex:none;image-rendering:pixelated;border-radius:3px;background:repeating-conic-gradient(var(--ck1) 0 25%,var(--ck2) 0 50%) 0 0/8px 8px}
+</style></head>
+<body>
+<header>
+  <h1>🎨 BeleJCraft Editör</h1>
+  <span id="kaynak"></span><span id="kirli" hidden>● Kaydedilmemiş değişiklik var</span>
+  <div class="sag"><button id="bBaglan" title="Oyun klasörünü bir kereye mahsus bağla">📁 Oyun klasörünü bağla</button><button id="bKaydet" class="ana" title="Ctrl+S">💾 Kaydet</button></div>
+</header>
+<nav id="editorNav" aria-label="Düzenleyici kategorileri">
+  <button data-cat="gorseller" class="on">Görseller</button><button data-cat="bloklar">Bloklar</button><button data-cat="esyalar">Eşyalar</button><button data-cat="canlilar">Canlılar</button><button data-cat="tarifler">Tarifler</button><button data-cat="sesler">Sesler</button><button data-cat="yapilar">Yapılar</button><button data-cat="dunya">Dünya</button><button data-cat="komutlar">Komutlar</button><button data-cat="oyuncu">Oyuncu</button><button data-cat="boyut">Boyut</button><button data-cat="onizle">Ön İzle</button><button data-cat="diger">Diğer</button>
+</nav>
+<main>
+  <aside id="sol">
+    <div class="ust"><button id="bArti" class="arti" title="Yeni görsel">+</button><button id="bGorselEkle" title="Bilgisayardan görsel ekle">＋ Görsel ekle</button><input id="gorselDosyaSec" type="file" accept="image/*,.zip,application/zip" multiple hidden><div id="sekmeler"></div></div>
+    <div style="padding:8px 10px;border-bottom:1px solid var(--ln)">
+      <label class="k2" for="yuklemeTuru">Eklenecek görselin türü</label>
+      <select id="yuklemeTuru"><option value="esya">Item</option><option value="blok">Blok dokusu</option><option value="entity">Entity</option></select>
+    </div>
+    <div id="arti-menu" hidden>
+      <b>Yeni görsel türü:</b>
+      <button data-tur="blok">Blok görseli</button>
+      <button data-tur="entity">Entity görseli</button>
+      <button data-tur="esya">Item (eşya) görseli</button>
+      <button data-tur="geri">Geri</button>
+    </div>
+    <div id="liste"></div>
+  </aside>
+
+  <section id="orta">
+    <div id="yonetimPanel" hidden></div>
+    <div id="arac">
+      <button id="bGeri" title="Geri al (Ctrl+Z)">↶ Geri al</button>
+      <button id="bIleri" title="İleri al (Ctrl+Y)">↷ İleri al</button>
+      <span class="ayr"></span>
+      <button data-arac="kalem" class="on" title="Kalem (B) — sağ tık: silgi">✏️ Kalem</button>
+      <button data-arac="silgi" title="Silgi (E)">🧽 Silgi</button>
+      <button data-arac="kova" title="Doldur (G)">🪣 Doldur</button>
+      <button data-arac="damla" title="Renk seç (I)">💧 Damlalık</button><button data-arac="el" title="Gezin: yakınlaştırınca sürükleyerek gez (H). Boşluk tuşu basılıyken ya da orta tuşla da sürükleyebilirsin">✋ Gezin</button><button data-arac="olas" title="Seçili rengi olasılıkla boya">🎲 Olasılıklı boya</button><label style="display:flex;gap:4px;align-items:center;font-size:12px">Şans <input id="boyamaSans" type="number" min="0" max="100" step="0.1" value="25" style="width:65px;background:#16181a;color:var(--tx);border:1px solid var(--ln);padding:4px;border-radius:5px">%</label><button id="bOlasTum" title="Seçili rengi, görseldeki TÜM piksellere Şans % olasılıkla uygular">🎲 Tüm piksellere uygula</button>
+      <span class="ayr"></span>
+      <button id="bYakinEksi" class="kucuk2" title="Uzaklaştır (-)">🔍−</button><span id="yakinT">100%</span><button id="bYakinArti" class="kucuk2" title="Yakınlaştır (+ ya da fare tekerleği)">🔍+</button><button id="bYakinSifirla" class="kucuk2" title="Görünümü sıfırla (0)">⤢ Sığdır</button>
+      <span class="ayr"></span>
+      <label style="display:flex;gap:5px;align-items:center"><input type="checkbox" id="izgara" checked> Izgara</label>
+    </div>
+    <div id="tuval"><canvas id="ed" width="512" height="512"></canvas><div id="bos">Soldan bir görsel seç<br>ya da + ile yenisini oluştur</div></div>
+    <div id="bilgi"></div>
+  </section>
+
+  <aside id="sag">
+    <div>
+      <h3>Renk</h3>
+      <div class="sat"><input type="color" id="renk" value="#3fa66a"><input type="text" id="hex" value="#3fa66a" maxlength="9" spellcheck="false"></div>
+      <label class="k2">Saydamlık: <b id="alfaT">100%</b></label>
+      <input type="range" id="alfa" min="0" max="100" value="100">
+      <div class="k2">Son kullanılanlar</div><div class="pal" id="son"></div>
+      <div class="k2">Bu görselin renkleri</div><div class="pal" id="gpal"></div>
+    </div>
+    <div>
+      <h3>Piksel boyutu</h3>
+      <div id="boyutlar"></div>
+      <div class="ipucu">Görselin kaç piksel olacağını belirler. Değişince mevcut çizim ölçeklenir (geri alınabilir).</div>
+    </div>
+    <div id="dosyaKutu" hidden>
+      <h3>Dosya</h3>
+      <div id="adSat"><label class="k2">Görünen ad</label><input type="text" id="gAd"></div>
+      <label class="k2">Dosya adı</label>
+      <div class="sat"><input type="text" id="gDosya" spellcheck="false"><button id="bAdDegis">Değiştir</button></div>
+      <div class="ipucu" id="yolBilgi"></div>
+      <div class="sat" style="margin-top:10px;justify-content:flex-start"><select id="indirmeBicimi" aria-label="İndirme biçimi"><option value="png">PNG</option><option value="jpeg">JPEG</option><option value="zip">ZIP paketi</option></select><button id="bIndir">⬇ İndir</button><button id="bSil" class="tehlike">🗑 Sil</button></div>
+    </div>
+    <div id="oyunOzellikleri" hidden style="border-top:1px solid var(--cizgi);padding-top:10px">
+      <h3>⚙ Oyun nesnesi özellikleri</h3>
+      <div class="ipucu" id="nesneTurBilgi">Bu görselin oyundaki davranışını düzenle.</div>
+      <label class="k2">Blok kırılma süresi (saniye)</label><input id="ozHard" type="number" min="0.05" max="60" step="0.05" value="1">
+      <label class="k2">💡 Işık yayma miktarı (yalnızca bloklar; 0–15, 0 = ışık yaymaz)</label><input id="ozIsik" type="number" min="0" max="15" step="1" value="0">
+      <label class="k2">Kırılınca düşecek item kimliği (0 = düşürme)</label><input id="ozDrop" type="number" min="0" max="254" step="1" value="0">
+      <label class="k2">Canlı canı</label><input id="ozHp" type="number" min="1" max="1000" value="10">
+      <label class="k2">Canlı hareket hızı</label><input id="ozSpeed" type="number" min="0" max="20" step="0.05" value="1">
+      <label class="k2">Item maksimum yığın</label><input id="ozStack" type="number" min="1" max="64" value="64">
+      <label class="k2">Üretim tarifi (3×3 — her kutuya malzemeyi seç; hepsi boşsa tarif olmaz)</label>
+      <input id="ozRecipe" type="hidden"><div id="ozTarifGrid" class="tarifGrid"></div>
+      <label class="k2">Tarif sonucu miktarı</label><input id="ozCount" type="number" min="1" max="64" value="1">
+      <button id="bOzKaydet" class="ana" style="margin-top:8px;width:100%">Özellikleri uygula</button>
+      <div class="ipucu">Özellikler gorseller.json içine kaydedilir. Kaydet düğmesiyle oyuna aktarılır.</div>
+    </div>
+    <div id="bek" hidden></div>
+  </aside>
+</main>
+<div id="durum">Hazırlanıyor…</div>
+
+<dialog id="yeniDlg">
+  <form method="dialog" id="yeniForm" onsubmit="return false">
+    <h2 id="yeniBaslik">Yeni görsel</h2>
+    <label class="k2" id="lAd">Ad</label><input type="text" id="yAd" autocomplete="off">
+    <label class="k2">Dosya adı</label><input type="text" id="yDosya" autocomplete="off" spellcheck="false">
+    <label class="k2" id="lKey">Kimlik</label><input type="text" id="yKey" autocomplete="off" spellcheck="false">
+    <div class="ipucu" id="yKeyIpucu"></div>
+    <label class="k2">Piksel boyutu</label><select id="yBoyut"></select>
+    <div id="yBlokSat" hidden style="margin-top:10px">
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="yBlokKayit"> Bu görseli oyuna yeni blok olarak ekle</label>
+      <label class="k2">Blok kimliği</label><input type="number" id="yBlokId" min="1">
+    </div>
+    <div id="yHata"></div>
+    <div class="sat"><button type="button" id="yIptal">İptal</button><button type="submit" id="yOlustur" class="ana">Oluştur</button></div>
+  </form>
+</dialog>
+
+<input id="sesDosyaSec" type="file" accept="audio/*,.mp3,.ogg,.oga,.wav,.m4a,.aac,.flac,.opus,.webm,.weba" multiple hidden>
+<script src="../lib/three.min.js"></script>
+<script src="../js/esya.js"></script>
+<script>
+'use strict';
+// ====================================================================================
+// BeleJCraft Editör
+//  - Görselleri otomatik algılar: klasör bağlıysa diskten, sunucudan açıldıysa fetch ile,
+//    çift tıkla açıldıysa ../gorseller/gorseller.js paketinden (izin gerekmez).
+//  - Kaydedince PNG dosyalarını, gorseller.json'ı ve gorseller.js paketini yazar.
+//    Yazmak için tarayıcı BİR KEZ klasör izni ister (Chrome/Edge); klasör hatırlanır.
+// ====================================================================================
+const $=i=>document.getElementById(i);
+const GRUPLAR={
+  dokular:{etiket:'Blok',klasor:'bloklar'},
+  esyalar:{etiket:'Eşya',klasor:'esyalar'},
+  moblar:{etiket:'Entity',klasor:'moblar'},
+  arayuz:{etiket:'Arayüz',klasor:'arayuz'},
+  efektler:{etiket:'Efekt',klasor:'efektler'},
+  oyuncu:{etiket:'Oyuncu',klasor:'oyuncu'}
+};
+const BOYUTLAR=[4,8,16,32,64,128,256,512,1024];
+const S={cfg:{},items:[],sel:null,dir:null,silinen:[],kirli:false,filtre:'hepsi',kaynak:'',arac:'kalem',renk:[63,166,106],alfa:255,son:[],izgara:true,uid:1};
+let GOR={z:1,x:0,y:0},gezme=null;
+S.kategori='gorseller';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const slug=s=>String(s).toLowerCase().replace(/ç/g,'c').replace(/ğ/g,'g').replace(/ı/g,'i').replace(/İ/g,'i').replace(/ö/g,'o').replace(/ş/g,'s').replace(/ü/g,'u').replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');
+function durum(m,t){const e=$('durum');e.textContent=m;e.className=t||''}
+function kirliYap(v=true){S.kirli=v;$('kirli').hidden=!v}
+window.addEventListener('beforeunload',e=>{if(S.kirli){e.preventDefault();e.returnValue=''}});
+
+// ---------------- IndexedDB: klasör bağlantısını hatırla ----------------
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('belejcraft_gorsel_duzenleyici',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function idbGet(k){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('k').objectStore('k').get(k);t.onsuccess=()=>res(t.result);t.onerror=()=>rej(t.error)})}
+async function idbSet(k,v){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('k','readwrite').objectStore('k').put(v,k);t.onsuccess=()=>res();t.onerror=()=>rej(t.error)})}
+
+// ---------------- Kaynak okuyucular ----------------
+const bitmap=async b=>{try{return await createImageBitmap(b,{colorSpaceConversion:'none'})}catch{return await createImageBitmap(b)}};
+async function gorKlasoru(dir,olustur){if(dir.name==='gorseller')return dir;try{return await dir.getDirectoryHandle('gorseller',{create:!!olustur})}catch{return null}}
+async function diskOku(dir){
+  const gor=await gorKlasoru(dir);if(!gor)throw Error('gorseller klasörü yok');
+  const cfg=JSON.parse(await (await (await gor.getFileHandle('gorseller.json')).getFile()).text());
+  const resim=async p=>{try{let d=gor;const a=p.split('/');for(const s of a.slice(0,-1))d=await d.getDirectoryHandle(s);return await bitmap(await (await d.getFileHandle(a[a.length-1])).getFile())}catch{return null}};
+  return{cfg,resim,ad:'oyun klasörü (disk)'};
+}
+async function httpOku(){
+  if(!location.protocol.startsWith('http'))throw Error('http değil');
+  const r=await fetch('../gorseller/gorseller.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error(r.status);
+  const cfg=await r.json();
+  const resim=async p=>{try{const x=await fetch('../gorseller/'+p+'?t='+Date.now(),{cache:'no-store'});if(!x.ok)return null;return await bitmap(await x.blob())}catch{return null}};
+  return{cfg,resim,ad:'sunucu'};
+}
+function paketOku(){return new Promise((res,rej)=>{
+  const e=document.createElement('script');e.src='../gorseller/gorseller.js?t='+Date.now();
+  e.onload=()=>{const pk=window.GORSEL_PAKET;if(!pk)return rej(Error('paket boş'));
+    const resim=p=>new Promise(r=>{const u=pk.png[p];if(!u)return r(null);const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=u});
+    res({cfg:JSON.parse(JSON.stringify(pk.json)),resim,ad:'gorseller.js paketi'})};
+  e.onerror=()=>rej(Error('gorseller.js yok'));document.head.appendChild(e)})}
+
+// ---------------- Öğe modeli ----------------
+const beklenenBoyut=(grp,key)=>grp==='dokular'?(S.cfg.doku_boyutu||16):grp==='efektler'?(key==='kritik'?16:64):grp==='oyuncu'?8:16;
+function ogeYap(grp,key,ad,path,im,yeni){
+  const exp=beklenenBoyut(grp,key),cv=document.createElement('canvas');
+  cv.width=im?im.width:exp;cv.height=im?im.height:exp;
+  const g=cv.getContext('2d',{willReadFrequently:true});g.imageSmoothingEnabled=false;if(im)g.drawImage(im,0,0);
+  const it={uid:S.uid++,grp,key:String(key),ad,path,ilkYol:yeni?null:path,cv,eksik:!im&&!yeni,yeni:!!yeni,degisti:false,hist:[],hi:0,orig:null};
+  it.hist=[g.getImageData(0,0,cv.width,cv.height)];return it;
+}
+async function kaynaktanKur(k){
+  S.cfg=k.cfg;S.items=[];S.silinen=[];S.sel=null;
+  // Oyunun yerleşik canlıları da düzenleyicide gerçek canlı kaydı olarak gösterilir.
+  // Bu kayıtlar mevcut mob model dokularını kullanır; doğal spawn sistemi legacy türleri üretmeye devam eder.
+  S.cfg.canlilar=S.cfg.canlilar||{};
+  if(!S.cfg.canlilar.cow)S.cfg.canlilar.cow={ad:'İnek (yerleşik)',yerlesik:true,gorunum:{sag:'cowBody',sol:'cowBody',ust:'cowBody',alt:'cowBody',on:'cowBody',arka:'cowFace'},can:10,hiz:1.25,saldirir:false,saldiri_kosulu:'gorunce',yanar:false,dogal_spawn:false,spawn_bloklari:[],spawn_min:1,spawn_max:1,spawn_sikligi:0,yumurtalar:[],yumurta_min:1,yumurta_max:1,dusuruler:[]};
+  if(!S.cfg.canlilar.sheep)S.cfg.canlilar.sheep={ad:'Koyun (yerleşik)',yerlesik:true,gorunum:{sag:'wool',sol:'wool',ust:'wool',alt:'wool',on:'wool',arka:'sheepFace'},can:8,hiz:1.3,saldirir:false,saldiri_kosulu:'gorunce',yanar:false,dogal_spawn:false,spawn_bloklari:[],spawn_min:1,spawn_max:1,spawn_sikligi:0,yumurtalar:[],yumurta_min:1,yumurta_max:1,dusuruler:[]};
+  if(S.cfg.tarifler===undefined){S.cfg.tarifler={};varsayilanTarifleriEkle()}
+  // Oyunda önceden yakıt olarak kullanılan varsayılanları yeni yakıt sistemine aktar.
+  for(const [id,sure] of Object.entries({'5':15,'7':15,'11':80})){const b=S.cfg.bloklar&&S.cfg.bloklar[id];if(b&&b.yakit===undefined){b.yakit=true;b.yakit_suresi=sure}}
+  const cubuk=S.cfg.esyalar&&S.cfg.esyalar['100'];if(cubuk&&cubuk.yakit===undefined){cubuk.yakit=true;cubuk.yakit_suresi=5}
+  const isler=[];
+  for(const g of Object.keys(GRUPLAR))for(const[key,v]of Object.entries(k.cfg[g]||{})){
+    const path=typeof v==='string'?v:v&&v.dosya;if(!path)continue;
+    isler.push((async()=>{const im=await k.resim(path);const it=ogeYap(g,key,typeof v==='string'?key:(v.ad||key),path,im,false);if(typeof v==='object')it.orig=v;const mm=(k.cfg.gorsel_meta||[]).find(x=>x.grup===g&&String(x.anahtar)===String(key));if(mm)it.meta=mm;return it})());
+  }
+  S.items=await Promise.all(isler);
+  S.kaynak=k.ad;$('kaynak').textContent='Kaynak: '+k.ad;
+  kirliYap(false);listeCiz();sec(S.items[0]||null);
+  const eks=S.items.filter(i=>i.eksik).length;
+  durum(`${S.items.length} görsel bulundu${eks?` (${eks} tanesinin dosyası yok — kırmızı kesikli çerçeve)`:''}.`,eks?'hata':'ok');
+}
+async function kaynakYukle(){
+  const dene=[];
+  if(S.dir&&S.izin==='granted')dene.push(()=>diskOku(S.dir));
+  dene.push(httpOku,paketOku);
+  for(const f of dene){try{const k=await f();await kaynaktanKur(k);return true}catch(e){console.warn('Kaynak denemesi başarısız:',e.message)}}
+  await kaynaktanKur({cfg:{surum:1,doku_boyutu:16,dokular:{},bloklar:{},esyalar:{},moblar:{},arayuz:{},efektler:{},oyuncu:{}},resim:async()=>null,ad:'boş (görsel bulunamadı)'});
+  durum('Görseller bulunamadı. "Oyun klasörünü bağla" ile BeleJCraft klasörünü seç.','hata');return false;
+}
+
+// ---------------- Gelişmiş içerik düzenleyici ----------------
+const CAT={bloklar:{baslik:'Bloklar',key:'bloklar'},esyalar:{baslik:'Eşyalar',key:'esyalar'},canlilar:{baslik:'Canlılar',key:'canlilar'},sesler:{baslik:'Sesler',key:'sesler'},tarifler:{baslik:'Tarifler',key:'tarifler'}};
+let yonSecim={bloklar:null,esyalar:null,canlilar:null,sesler:null,tarifler:null};
+const yuzler=['yan','ust','alt','on'];
+function kayitlar(cat){S.cfg[CAT[cat].key]=S.cfg[CAT[cat].key]||{};return S.cfg[CAT[cat].key]}
+function secenekler(obj,selected=[]){return Object.entries(obj||{}).map(([k,v])=>`<option value="${esc(k)}" ${selected.includes(String(k))?'selected':''}>${esc(v.ad||v.isim||k)} (#${esc(k)})</option>`).join('')}
+function alan(label,key,value,type='text',extra='',full=false){return `<div class="alan ${full?'full':''}"><label>${label}</label><input data-field="${key}" type="${type}" value="${esc(value??'')}" ${extra}></div>`}
+function secAlan(label,key,options,value,multiple=false,full=false){return `<div class="alan ${full?'full':''}"><label>${label}</label><select data-field="${key}" ${multiple?'multiple':''} ${multiple?'size="5"':''}>${options}</select></div>`}
+function boolAlan(label,key,value){return `<div class="alan"><label><input data-field="${key}" type="checkbox" ${value?'checked':''}> ${label}</label></div>`}
+function aktifKategori(cat){S.kategori=cat;document.querySelectorAll('#editorNav button').forEach(b=>b.classList.toggle('on',b.dataset.cat===cat));
+  const visual=cat==='gorseller';document.querySelector('main').classList.toggle('editor-wide',!visual);$('sol').hidden=!visual;$('sag').hidden=!visual;$('arac').hidden=!visual;$('tuval').hidden=!visual;$('bilgi').hidden=!visual;$('yonetimPanel').hidden=visual;
+  if(visual){$('liste').style.display='grid';$('arti-menu').hidden=true;S.filtre='hepsi';listeCiz();sec(S.sel);return}
+  if(cat==='oyuncu')return oyuncuCiz();if(cat==='diger')return digerCiz();if(cat==='dunya')return dunyaBoyutuCiz();if(cat==='boyut'){ $('yonetimPanel').innerHTML='<h2>Boyut</h2>'; return; }if(cat==='komutlar')return komutlarCiz();if(cat==='yapilar')return yapilarCiz();if(cat==='onizle')return onizleCiz();if(cat==='tarifler')return tarifYonetimCiz();yonetimCiz(cat);
+}
+document.querySelectorAll('#editorNav button').forEach(b=>b.addEventListener('click',()=>aktifKategori(b.dataset.cat)));
+function esyaResimUrl(path){const it=S.items.find(i=>i.grp==='esyalar'&&i.path===path);try{return it?it.cv.toDataURL():''}catch{return''}}
+const resimHtml=(path,c='')=>{const u=esyaResimUrl(path);return u?`<img class="${c}" src="${u}" alt="">`:`<span class="${c}" style="display:inline-block;width:${c?48:24}px;height:${c?48:24}px;border:1px dashed #c55"></span>`};
+function esyaSilTemizle(id){ // eşya kaydı + bağlı görsel + başka eşyalardaki referanslar
+  const E=S.cfg.esyalar||{},r=E[id];if(!r)return;const yol=r.dosya;delete E[id];
+  if(typeof EsyaLib!=='undefined')EsyaLib.clean(S.cfg);
+  if(yol&&!Object.values(E).some(x=>x&&x.dosya===yol)){const i=S.items.findIndex(x=>x.grp==='esyalar'&&x.path===yol);if(i>=0){const it=S.items[i];S.items.splice(i,1);if(it.ilkYol&&!it.eksik)S.silinen.push(it.ilkYol);if(S.sel===it)S.sel=null}}}
+function yeniKayit(cat){const o=kayitlar(cat);let id,entry;
+ if(cat==='bloklar'){id=String(Math.max(0,...Object.keys(o).map(Number).filter(Number.isFinite))+1);const g=Object.keys(S.cfg.dokular||{})[0]||'';entry={ad:'Yeni Blok',yan:g,ust:g,alt:g,oyuncu_etkisi:false,dusurme_listesi:[],yakit:false,yakit_suresi:0,kirilma_suresi:1,kiran_esya:'serbest',seviye:0,dusur:0,dusur_sansi:100,dusur_min:1,dusur_max:1,gecilir:false,sivi:false,hasar:false,hasar_miktari:1,yakar:false,ates_sondurur:false,blok_alir:false,temas_eylemi:'hicbir_sey',temas_kurallari:[],dusme_engeller:false,dusme_engel_yuzde:100,isik:0}}
+ if(cat==='esyalar'){id=String(Math.max(161,...Object.keys(o).map(Number).filter(Number.isFinite))+1);if(+id>=256){durum('Eşya kimliği sınırı doldu (162–255).','hata');return}entry={ad:'Yeni Eşya',elde_oyuncu_etkisi:false,dosya:(S.items.find(i=>i.grp==='esyalar')||{}).path||'',yakit:false,yakit_suresi:0,dayaniklilik:0,tur:'serbest',hasar:0,bekleme_suresi:0,seviye:1,yigin:64,yenilebilir:false,aclik:0,yeme_can:0,sivi_alir:false,sivilari_alabilir:[],sivi_eslesme:{},zirh_slot:'',zirh_puan:0,gizle_yaratici:false}}
+ if(cat==='canlilar'){id='yeni_canli_'+Date.now();entry={ad:'Yeni Canlı',temas_oyuncu_etkisi:false,gorunum:{},animasyon:{},can:10,hiz:1,saldirir:false,saldiri_kosulu:'gorunce',yanar:false,dogal_spawn:false,spawn_bloklari:[],spawn_min:1,spawn_max:1,spawn_sikligi:1,yumurtalar:[],yumurta_min:1,yumurta_max:1,dusuruler:[]}}
+ if(cat==='sesler'){sesEkleSec();return}
+ o[id]=entry;yonSecim[cat]=id;kirliYap();yonetimCiz(cat)}
+function yonetimCiz(cat){const o=kayitlar(cat),id=yonSecim[cat]&&o[yonSecim[cat]]?yonSecim[cat]:Object.keys(o)[0];yonSecim[cat]=id;const p=$('yonetimPanel');
+ const items=Object.entries(o);p.innerHTML=`<h2>${CAT[cat].baslik}</h2><div class="yonetimGovde"><div><div class="eylem"><button class="ana" id="yeniKayit">${cat==='sesler'?'＋ Ses ekle':'＋ Yeni '+(cat==='bloklar'?'Blok':cat==='esyalar'?'Eşya':'Canlı')}</button></div><div class="kayitListe">${items.map(([k,v])=>`<button data-id="${esc(k)}" class="${k===id?'on':''}"><span class="ad">${cat==='esyalar'?resimHtml(v.dosya):`<span class="ik">${cat==='sesler'?'🔊':cat==='bloklar'&&+(v.isik??ISIK_VARSAYILAN[k]??0)>0?'💡':''}</span>`}<span>${esc(v.ad||v.isim||k)}</span></span><small>#${esc(k)}</small></button>`).join('')||'<span class="ipucu">Henüz kayıt yok.</span>'}</div></div><div id="kayitForm">${id?formHtml(cat,id,o[id]):'<p class="ipucu">Düzenlemek için kayıt seç veya yeni kayıt oluştur.</p>'}</div></div>`;
+ $('yeniKayit').onclick=()=>yeniKayit(cat);p.querySelectorAll('.kayitListe button[data-id]').forEach(b=>b.onclick=()=>{yonSecim[cat]=b.dataset.id;yonetimCiz(cat)});
+ const form=$('kayitForm');if(!id)return;form.querySelectorAll('[data-field]').forEach(el=>{el.addEventListener('change',()=>{const f=el.dataset.field;let v=el.type==='checkbox'?el.checked:el.multiple?[...el.selectedOptions].map(x=>x.value):el.type==='number'?sayiKenetle(el):el.value;if(cat==='esyalar'&&['yenilebilir','aclik','yeme_can','tokken_yenebilir'].includes(f)&&o[id].yenilebilir===undefined&&typeof EsyaLib!=='undefined'){const fi=EsyaLib.foodInfo(S.cfg,id);if(fi){o[id].yenilebilir=true;o[id].aclik=fi.aclik;o[id].yeme_can=fi.can;o[id].tokluk=fi.tokluk}} // eski (JSON'da alanı olmayan) yemekleri açıkça kaydet
+  o[id][f]=v;if(cat==='esyalar'&&f==='aclik')delete o[id].tokluk;kirliYap();if(f==='isik'){const e=p.querySelector(`.kayitListe button[data-id="${CSS.escape(id)}"] .ik`);if(e)e.textContent=v>0?'💡':''}if(f==='ad'&&cat!=='esyalar'){const e=p.querySelector(`.kayitListe button[data-id="${CSS.escape(id)}"] .ad>span:last-child`);if(e)e.textContent=v||id}if(cat==='esyalar'&&['sivi_alir','dosya','ad','yenilebilir'].includes(f))yonetimCiz(cat)})});
+  if(cat==='esyalar')esyaSiviBagla(form,o,id);
+  cokluBagla(form,o,id);
+  if(cat==='bloklar'){isikBagla(form);dropYonetiminiBagla(form,o,id);temasYonetiminiBagla(form,o,id);}
+  if(cat==='canlilar'){dusurulerBagla(form,o,id);gorunumBagla(form,o,id);animasyonBagla(form,o,id)}
+  if(cat==='sesler')sesBagla(form,o,id);
+ form.querySelectorAll('[data-face]').forEach(el=>el.onchange=()=>{o[id][el.dataset.face]=el.value;kirliYap()});
+ const del=form.querySelector('#kayitSil');if(del)del.onclick=()=>{
+    if(cat==='esyalar'){const ref=typeof EsyaLib!=='undefined'?EsyaLib.referanslar(S.cfg,id):[];
+      let m=`"${o[id].ad||id}" (#${id}) silinsin mi?\nBağlı görsel dosyası da Kaydet'e basınca diskten silinir.`;
+      if(ref.length)m+=`\n\nBu eşyayı sıvı dönüşümünde kullanan eşyalar: ${ref.join(', ')}.\nBu eşleşmeler (ve o sıvılar) bu eşyalardan otomatik kaldırılır.`;
+      const dr=Object.entries(S.cfg.bloklar||{}).filter(([,b])=>String(b.dusur)===String(id)||String(b.icindeki_blok)===String(id)).map(([k,b])=>b.ad||k);if(dr.length)m+=`\n\nDİKKAT: Şu bloklar bu eşyayı düşürüyor/içeriyor: ${dr.join(', ')}.`;
+      if(!confirm(m))return;esyaSilTemizle(id);yonSecim[cat]=null;kirliYap();yonetimCiz(cat);durum('Eşya silindi; bağlı sıvı eşleşmeleri temizlendi. Kalıcı olması için Kaydet.','ok');return}
+    if(confirm('Bu kaydı silmek istiyor musun?')){if(cat==='sesler')sesDosyaBirak(o[id].dosya,id);delete o[id];yonSecim[cat]=null;kirliYap();yonetimCiz(cat)}};
+ const aud=form.querySelector('#sesDinle');if(aud)aud.onclick=()=>{const a=form.querySelector('audio');if(a.paused)a.play().catch(()=>{});else a.pause()};
+}
+// Sıvı satırlarının olayları: her işaretli sıvı için dönüşüm eşyası ZORUNLU
+function esyaSiviBagla(form,o,id){form.querySelectorAll('[data-liq]').forEach(cb=>cb.onchange=()=>{const L=cb.dataset.liq,r=o[id];r.sivilari_alabilir=(r.sivilari_alabilir||[]).filter(x=>String(x)!==L);r.sivi_eslesme=r.sivi_eslesme||{};
+    if(cb.checked)r.sivilari_alabilir.push(L);else delete r.sivi_eslesme[L];kirliYap();yonetimCiz('esyalar')});
+  form.querySelectorAll('[data-liqmap]').forEach(sel=>sel.onchange=()=>{const r=o[id];r.sivi_eslesme=r.sivi_eslesme||{};if(sel.value)r.sivi_eslesme[sel.dataset.liqmap]=sel.value;else delete r.sivi_eslesme[sel.dataset.liqmap];kirliYap();yonetimCiz('esyalar')})}
+// 7. aşama: Yenilebilirlik. İşaretlenirse eşya sağ tıkla yenir; doyurma (açlık) ve can değişimi yazılır. Negatif sayı da olur.
+function yenilebilirAlan(id,d){const fi=typeof EsyaLib!=='undefined'?EsyaLib.foodInfo(S.cfg,id):null;
+  const yen=d.yenilebilir!==undefined?!!d.yenilebilir:!!fi;
+  const aclik=d.aclik!==undefined?d.aclik:(fi?fi.aclik:0),can=d.yeme_can!==undefined?d.yeme_can:(fi?fi.can:0);
+  let h=boolAlan('🍖 Yenilebilir','yenilebilir',yen);
+  if(yen)h+=boolAlan('Doymuşken de yenebilir (altın elma gibi)','tokken_yenebilir',!!d.tokken_yenebilir)+alan('Ne kadar doyurur (açlık; + doyurur, − acıktırır, 0 = etkisiz)','aclik',aclik,'number','step="0.5"')
+    +alan('Yenince can değişimi (+ can verir, − can alır, 0 = değişmez)','yeme_can',can,'number','step="0.5"')
+    +`<div class="alan full"><p class="ipucu">Oyun içinde 1 açlık = yarım ekmek simgesi; 20 = tam bar. Örnek: Doyurma 4, Can +2 → 4 açlık doldurur ve 2 can (1 kalp) verir. Doyurma −3, Can −4 → bozuk yiyecek: açlığı 3 azaltır, 4 can (2 kalp) alır. Canı 0 olan oyuncu ölür.</p></div>`;
+  return h}
+function siviSatirlari(id,d){const sivilar=(typeof EsyaLib!=='undefined'?EsyaLib.liquidList(S.cfg):Object.entries(S.cfg.bloklar||{}).filter(([k,v])=>v.sivi).map(([k])=>+k));
+  const secili=(d.sivilari_alabilir||[]).map(String),map=d.sivi_eslesme||{},hedef=Object.entries(S.cfg.esyalar||{}).filter(([k])=>k!==String(id));
+  if(!sivar(sivilar))return '<div class="sivilar"><span class="uyari">Bloklar kategorisinde "Sıvı blok" olarak işaretlenmiş blok yok.</span></div>';
+  return `<div class="sivilar"><b>Alabileceği sıvılar ve dönüşecek eşya</b>`+sivilar.map(L=>{const b=(S.cfg.bloklar||{})[L]||{},on=secili.includes(String(L)),v=map[L];
+    const opts=`<option value="">— dönüşecek eşyayı seç (zorunlu) —</option>`+hedef.map(([k,e])=>`<option value="${esc(k)}" ${String(v)===k?'selected':''}>${esc(e.ad||k)} (#${esc(k)})</option>`).join('');
+    return `<div class="satir ${on?'':'pasif'}"><label><input type="checkbox" data-liq="${L}" ${on?'checked':''}> ${esc(b.ad||('Blok '+L))} (#${L})</label><span>→</span><select data-liqmap="${L}" ${on?'':'disabled'}>${opts}</select></div>${on&&!v?'<div class="uyari">Bu sıvı için dönüşecek eşya seçmelisin; seçilmezse kaydedilemez.</div>':''}`}).join('')+`</div>`}
+const sivar=a=>a.length>0;
+
+function dropVarsayilan(id,d){
+ const raw=Array.isArray(d.dusurme_listesi)?d.dusurme_listesi:null;
+ if(raw)return raw;
+ // Tanımsız/0 hedef, bloğun kendisini otomatik düşürmek anlamına gelmez.
+ const item=d.dusur!==undefined&&d.dusur!==''&&Number(d.dusur)>0?String(d.dusur):'';
+ return item?[{esya:item,sans:d.dusur_sansi??100,min:d.dusur_min??1,max:d.dusur_max??1,basarisiz:[]}]:[];
+}
+function dropSatirlar(list,path=''){
+ const opts=secenekler({...S.cfg.bloklar,...S.cfg.esyalar},[]);
+ return list.map((r,i)=>{const p=path?path+'.'+i:String(i),children=Array.isArray(r.basarisiz)?r.basarisiz:[];
+  return `<div class="dropNode" data-drop-node="${p}" style="margin:8px 0 8px ${path?18:0}px;padding:9px;border:1px solid var(--ln);border-radius:8px">
+   <div class="formGrid">
+    <div class="alan"><label>Düşecek eşya / blok</label><select data-drop-field="esya" data-drop-path="${p}"><option value="">— düşürme yok —</option>${secenekler({...S.cfg.bloklar,...S.cfg.esyalar},[String(r.esya??'')])}</select></div>
+    <div class="alan"><label>Olasılık (%)</label><input type="number" min="0" max="100" step="0.1" data-drop-field="sans" data-drop-path="${p}" value="${esc(r.sans??100)}"></div>
+    <div class="alan"><label>Adet min</label><input type="number" min="0" step="1" data-drop-field="min" data-drop-path="${p}" value="${esc(r.min??1)}"></div>
+    <div class="alan"><label>Adet max</label><input type="number" min="0" step="1" data-drop-field="max" data-drop-path="${p}" value="${esc(r.max??1)}"></div>
+   </div>
+   <div class="eylem"><button type="button" data-drop-add="${p}">↳ Başarısızsa ne olsun?</button><button type="button" data-drop-del="${p}" class="tehlike">Satırı sil</button></div>
+   ${children.length?`<div style="border-left:2px solid var(--ln);margin-left:8px">${dropSatirlar(children,p)}</div>`:''}
+  </div>`}).join('');
+}
+function dropYonetiminiBagla(form,o,id){
+ const d=o[id],read=()=>{const v=d.dusurme_listesi;if(!Array.isArray(v))d.dusurme_listesi=dropVarsayilan(id,d);return d.dusurme_listesi};
+ const host=form.querySelector('#blokDropList');if(!host)return;
+ const draw=()=>{host.innerHTML=dropSatirlar(read());};
+ const at=path=>{const parts=path.split('.').map(Number);let list=read(),node=null;for(let i=0;i<parts.length;i++){node=list[parts[i]];if(!node)return null;if(i<parts.length-1)list=Array.isArray(node.basarisiz)?node.basarisiz:[];}return node;};
+ const parent=path=>{const a=path.split('.').map(Number);const n=a.pop();let p=read();for(const i of a)p=p[i].basarisiz||(p[i].basarisiz=[]);return{p,n}};
+ draw();
+ host.addEventListener('change',e=>{const el=e.target;if(!el.dataset.dropField)return;const r=at(el.dataset.dropPath),k=el.dataset.dropField;if(!r)return;r[k]=k==='esya'?el.value:(Number(el.value)||0);kirliYap()});
+ host.addEventListener('click',e=>{const add=e.target.closest('[data-drop-add]'),del=e.target.closest('[data-drop-del]');if(add){const r=at(add.dataset.dropAdd);r.basarisiz=Array.isArray(r.basarisiz)?r.basarisiz:[];r.basarisiz.push({esya:'',sans:100,min:1,max:1,basarisiz:[]});kirliYap();draw()}
+ else if(del){const {p,n}=parent(del.dataset.dropDel);p.splice(n,1);kirliYap();draw()}});
+ const root=form.querySelector('#dropRootAdd');if(root)root.onclick=()=>{read().push({esya:'',sans:100,min:1,max:1,basarisiz:[]});kirliYap();draw()};
+}
+
+function temasYonetiminiBagla(form,o,id){
+ const d=o[id],wrap=form.querySelector('#temasKurallari'),sel=form.querySelector('[data-field="temas_eylemi"]');
+ const blokAdi=k=>{const b=(S.cfg.bloklar||{})[String(k)];return b?.ad||('Blok '+(k??'?'))};
+ const draw=()=>{if(!wrap)return;const rows=wrap.querySelector('#temasSatirlari');const mode=sel?.value||'hicbir_sey';wrap.hidden=mode!=='blok_degistir';if(mode!=='blok_degistir')return;
+ const L=Array.isArray(d.temas_kurallari)?d.temas_kurallari:[];
+ rows.innerHTML=L.map((r,i)=>`<div class="satir" style="display:grid;grid-template-columns:minmax(110px,1fr) minmax(110px,1fr) 76px 34px;gap:6px;margin:6px 0;align-items:center">
+ <select data-temas="hedef" data-i="${i}" aria-label="Dönüşecek blok">${blokSec(r.hedef,'')}</select>
+ <select data-temas="dokunulan" data-i="${i}" aria-label="Temas edilen blok">${blokSec(r.dokunulan,'')}</select>
+ <input type="number" min="0" max="100" step="0.1" value="${esc(r.ihtimal??100)}" data-temas="ihtimal" data-i="${i}" title="İhtimal (%)">
+ <button type="button" data-temas-sil="${i}">×</button>
+ <small data-temas-ozet="${i}" style="grid-column:1/-1;display:block;color:var(--muted,#999);font-size:11px;line-height:1.35">${esc(blokAdi(id))} bloğu, ${esc(blokAdi(r.dokunulan))} bloğuna değince ${esc(blokAdi(r.hedef))} bloğuna dönüşür. (${esc(r.ihtimal??100)}%)</small></div>`).join('')||'<p class="ipucu">Henüz kural yok.</p>';
+ rows.querySelectorAll('[data-temas]').forEach(el=>el.onchange=()=>{const r=L[+el.dataset.i];if(!r)return;r[el.dataset.temas]=el.dataset.temas==='ihtimal'?Math.max(0,Math.min(100,+el.value||0)):el.value;kirliYap();const i=+el.dataset.i,ozet=rows.querySelector(`[data-temas-ozet="${i}"]`);if(ozet)ozet.textContent=`${blokAdi(id)} bloğu, ${blokAdi(r.dokunulan)} bloğuna değince ${blokAdi(r.hedef)} bloğuna dönüşür. (${r.ihtimal??100}%)`});
+ rows.querySelectorAll('[data-temas-sil]').forEach(el=>el.onclick=()=>{L.splice(+el.dataset.temasSil,1);d.temas_kurallari=L;kirliYap();draw()});
+ };
+ if(sel)sel.onchange=()=>{d.temas_eylemi=sel.value;kirliYap();draw()};
+ const add=wrap?.querySelector('#temasEkle');if(add)add.onclick=()=>{d.temas_kurallari=Array.isArray(d.temas_kurallari)?d.temas_kurallari:[];const first=Object.keys(S.cfg.bloklar||{})[0]||'';d.temas_kurallari.push({hedef:first,dokunulan:first,ihtimal:100});kirliYap();draw()};
+ draw();
+}
+function oyuncuCiz(){
+ const p=$('yonetimPanel'),o=S.cfg.oyuncu=S.cfg.oyuncu||{},dok=S.cfg.dokular||{};
+ const sources=[];for(const [id,v] of Object.entries(S.cfg.bloklar||{}))if(v.oyuncu_etkisi)sources.push({key:'bloklar:'+id,label:`Blok: ${v.ad||id}`});
+ for(const [id,v] of Object.entries(S.cfg.esyalar||{}))if(v.elde_oyuncu_etkisi)sources.push({key:'esyalar:'+id,label:`Eşya: ${v.ad||id}`});
+ for(const [id,v] of Object.entries(S.cfg.canlilar||{}))if(v.temas_oyuncu_etkisi)sources.push({key:'canlilar:'+id,label:`Canlı: ${v.ad||id}`});
+ o.etkiler=Array.isArray(o.etkiler)?o.etkiler:[];
+ const playerImgs=S.items.filter(it=>it.grp==='oyuncu');const img=(k,label)=>`<div class="alan"><label>${label}</label><select data-player-image="${k}"><option value="">Varsayılan</option>${playerImgs.map(it=>`<option value="${esc(it.path)}" ${o[k]===it.path?'selected':''}>${esc(it.ad)}</option>`).join('')}</select></div>`;
+ p.innerHTML=`<h2>Oyuncu</h2><p class="ipucu">Oyuncunun temel değerlerini ve görünümünü düzenle. Etkiler yalnızca ilgili koşul aktifken uygulanır; koşul bittiğinde temel değerler geri gelir.</p><div class="formGrid">
+ <div class="alan full"><b>Oyuncu görselleri</b><p class="ipucu">Görsel alanları Görseller bölümündeki doku listesinden seçilir.</p></div>${img('yuz','Yüz görseli')}${img('govde','Gövde görseli')}${img('kol','Kol görseli')}${img('bacak','Bacak görseli')}
+ ${alan('Başlangıç canı','can',o.can??20,'number','step="0.5" min="1"')}${alan('Hareket hızı','hiz',o.hiz??4.3,'number','step="0.1" min="0"')}${alan('Zıplama gücü','ziplama',o.ziplama??8.5,'number','step="0.1" min="0"')}
+ <div class="alan full"><b>Oyuncuya etki</b><p class="ipucu">Yalnızca aşağıda listelenen ve kendi kategorisinde etki seçeneği açılmış nesneler görünür. Değerler yüzde olarak hesaplanır; negatif değer azaltır, pozitif artırır.</p></div>
+ ${sources.map(src=>{let r=o.etkiler.find(x=>x.kaynak===src.key)||{};return `<div class="alan full" style="border:1px solid var(--ln);padding:9px;border-radius:8px"><b>${esc(src.label)}</b><div class="formGrid">${['hiz','ziplama','can'].map((k)=>`<div class="alan"><label>${k==='hiz'?'Hız değişimi (%)':k==='ziplama'?'Zıplama değişimi (%)':'Can değişimi (%)'}</label><input type="number" step="0.1" data-effect="${esc(src.key)}" data-prop="${k}" value="${esc(r[k]??0)}"></div>`).join('')}<div class="alan"><label>Görsel değişimi</label><select data-effect="${esc(src.key)}" data-prop="gorsel"><option value="">Değiştirme</option>${playerImgs.map(it=>`<option value="${esc(it.path)}" ${r.gorsel===it.path?'selected':''}>${esc(it.ad)}</option>`).join('')}</select></div></div></div>`}).join('')||'<div class="alan full"><p class="ipucu">Henüz etki kaynağı işaretlenmemiş. Bloklar, Eşyalar veya Canlılar bölümünden ilgili etki kutusunu aç.</p></div>'}
+ </div><p class="ipucu">Değişiklikler bellekte tutulur. Kalıcı hale getirmek için Kaydet düğmesine bas.</p>`;
+ p.querySelectorAll('[data-player-image]').forEach(el=>el.onchange=()=>{o[el.dataset.playerImage]=el.value;kirliYap()});
+ p.querySelectorAll('[data-field]').forEach(el=>el.onchange=()=>{o[el.dataset.field]=Number(el.value)||0;kirliYap()});
+ p.querySelectorAll('[data-effect]').forEach(el=>el.onchange=()=>{let r=o.etkiler.find(x=>x.kaynak===el.dataset.effect);if(!r){r={kaynak:el.dataset.effect,hiz:0,ziplama:0,can:0,gorsel:''};o.etkiler.push(r)}r[el.dataset.prop]=el.dataset.prop==='gorsel'?el.value:(Number(el.value)||0);kirliYap()});
+}
+function formHtml(cat,id,d){const imageOpts=Object.entries(S.cfg.dokular||{}).map(([k,v])=>`<option value="${esc(k)}" ${d[k]===v?'':''}>${esc(k)}</option>`).join('');const itemOpts=secenekler(S.cfg.esyalar||{},(d.sivilari_alabilir||[]));const blockOpts=secenekler(S.cfg.bloklar||{},d.spawn_bloklari||[]);let h='<div class="formGrid">';
+ h+=alan('Oyun içi isim','ad',d.ad||'');
+ if(cat==='bloklar'){
+  for(const f of yuzler)h+=secAlan(({yan:'Yan yüz görseli',ust:'Üst yüz görseli',alt:'Alt yüz görseli',on:'Ön yüz görseli'})[f],f,secenekler(Object.fromEntries(Object.keys(S.cfg.dokular||{}).map(k=>[k,{ad:k}])),[d[f]]));
+  h+=isikAlan(d,id)+boolAlan('Bu bir yakıttır','yakit',d.yakit)+alan('Yakıt süresi (saniye)','yakit_suresi',d.yakit_suresi??0,'number','min="0" step="0.1"');h+=alan('Kırılma süresi (0 = kırılmaz)','kirilma_suresi',d.kirilma_suresi??1,'number','min="0" step="0.05"')+secAlan('Kıran eşya türü','kiran_esya',['kazma','balta','kurek','serbest'].map(x=>`<option value="${x}" ${d.kiran_esya===x?'selected':''}>${x}</option>`).join(''),d.kiran_esya)+alan('Gerekli eşya seviyesi','seviye',d.seviye??0,'number','min="0"')+`<div class="alan full"><b>Düşürme listesi</b><p class="ipucu">Her ana satır bağımsızdır. Bir satır başarısız olursa iç içe eklediğin “Başarısızsa” zinciri sırayla denenir.</p><div id="blokDropList"></div><button type="button" id="dropRootAdd">＋ Bağımsız düşürme ekle</button></div>`+boolAlan('İçinden geçilebilir','gecilir',d.gecilir)+boolAlan('Bu blok şeffaf mı? (Arkasındaki blokların yüzeyleri gizlenmez; bu blok tam opak çizilir)','seffaf',d.seffaf)+boolAlan('Sıvı blok','sivi',d.sivi)+boolAlan('Değince oyuncuya etki uygulansın mı?','oyuncu_etkisi',d.oyuncu_etkisi)+boolAlan('Hasar verir','hasar',d.hasar)+alan('Hasar miktarı','hasar_miktari',d.hasar_miktari??1,'number','min="0.1" max="128" step="0.1"')+boolAlan('Yakar','yakar',d.yakar)+boolAlan('Alevi söndürür','ates_sondurur',d.ates_sondurur)+boolAlan('Kırılınca başka blok alır','blok_alir',d.blok_alir)+secAlan('İçine alacağı blok','icindeki_blok',secenekler(S.cfg.bloklar||{},d.icindeki_blok?[String(d.icindeki_blok)]:[]),d.icindeki_blok)+secAlan('Başka bir bloğa değince ne olsun?','temas_eylemi',[['hicbir_sey','Hiçbir şey'],['blok_degistir','Başka blok yerini alsın'],['yok_ol','Yok olsun']].map(([v,t])=>`<option value="${v}" ${((d.temas_eylemi||'hicbir_sey')===v)?'selected':''}>${t}</option>`).join(''),d.temas_eylemi||'hicbir_sey')+`<div class="alan full" id="temasKurallari"><b>Blok temas kuralları</b><p class="ipucu">Seçilen blok, belirtilen bloğa değdiğinde listedeki ihtimallerden biri gerçekleşir. İhtimaller yüzde olarak girilir.</p><div id="temasSatirlari"></div><button type="button" id="temasEkle">＋ Temas kuralı ekle</button></div>`+boolAlan('Düşme hasarını engeller','dusme_engeller',d.dusme_engeller)+alan('Düşme hasarı engelleme (%)','dusme_engel_yuzde',d.dusme_engel_yuzde??100,'number','min="0" max="100" step="0.1"');
+ }else if(cat==='esyalar'){
+  h+=`<div class="alan"><label>Görsel (seçilen görsel oyunda kullanılır)</label><div style="display:flex;gap:8px;align-items:center">${resimHtml(d.dosya,'onizResim')}<select data-field="dosya" style="flex:1">${S.items.filter(x=>x.grp==='esyalar').map(x=>`<option value="${esc(x.path)}" ${d.dosya===x.path?'selected':''}>${esc(x.ad)}</option>`).join('')}</select></div></div>`+boolAlan('Elde tutunca oyuncuya etki uygulansın mı?','elde_oyuncu_etkisi',d.elde_oyuncu_etkisi)+alan('Dayanıklılık (0 = kırılmaz; 100 = 100 kullanımda kırılır)','dayaniklilik',d.dayaniklilik??0,'number','min="0" step="1"')+secAlan('Eşya türü','tur',['kılıç','kazma','balta','kürek','serbest'].map(x=>`<option ${d.tur===x?'selected':''}>${x}</option>`).join(''),d.tur)+alan('Verdiği hasar (0 = yumrukla aynı)','hasar',d.hasar??0,'number','min="0" step="0.5"')+alan('Vuruş bekleme süresi (sn, 0 = Minecraft varsayılanı)','bekleme_suresi',d.bekleme_suresi??0,'number','min="0" step="0.001"')+alan('Seviye (1, 2, 3, 4…)','seviye',d.seviye??1,'number','min="1" step="1"')+alan('Yığın sınırı (dayanıklı eşyalar hep 1)','yigin',d.yigin??64,'number','min="1" max="64"')+boolAlan('Bu bir yakıttır','yakit',d.yakit)+alan('Yakıt süresi (saniye)','yakit_suresi',d.yakit_suresi??0,'number','min="0" step="0.1"')+alan('Blok kırma aşınması (varsayılan 1)','asinma_kirma',d.asinma_kirma??1,'number','min="0" step="1"')+alan('Saldırı aşınması (varsayılan 1)','asinma_saldiri',d.asinma_saldiri??1,'number','min="0" step="1"')+alan('Kullanım aşınması (çakmak gibi; varsayılan 0)','asinma_kullanim',d.asinma_kullanim??0,'number','min="0" step="1"')+yenilebilirAlan(id,d)+boolAlan('Bu eşya sıvıları alabilen bir eşya mı?','sivi_alir',d.sivi_alir)+(d.sivi_alir?siviSatirlari(id,d):'')+secAlan('Zırh yuvası (boş = zırh değil)','zirh_slot',['<option value="" '+(d.zirh_slot?'':'selected')+'>— yok —</option>','<option value="kask" '+(d.zirh_slot==='kask'?'selected':'')+'>Kask</option>','<option value="gogus" '+(d.zirh_slot==='gogus'?'selected':'')+'>Göğüslük</option>','<option value="bacak" '+(d.zirh_slot==='bacak'?'selected':'')+'>Pantolon</option>','<option value="bot" '+(d.zirh_slot==='bot'?'selected':'')+'>Bot</option>'].join(''),d.zirh_slot||'')+alan('Zırh puanı (savunma)','zirh_puan',d.zirh_puan??0,'number','min="0" step="1"')+boolAlan('Yaratıcı envanterinde gizle','gizle_yaratici',!!d.gizle_yaratici);
+  }else if(cat==='canlilar'){
+  h+=alan('Can (0 = ölümsüz)','can',d.can??10,'number','min="0"')+alan('Hareket hızı','hiz',d.hiz??1,'number','min="0" step="0.1"')+boolAlan('Temas edince oyuncuya etki uygulansın mı?','temas_oyuncu_etkisi',d.temas_oyuncu_etkisi)+boolAlan('Oyuncuya saldırır','saldirir',d.saldirir)+secAlan('Saldırı koşulu','saldiri_kosulu',['gorunce','hasar_alinca'].map(x=>`<option value="${x}" ${d.saldiri_kosulu===x?'selected':''}>${x==='gorunce'?'Oyuncuyu görünce':'Oyuncudan hasar alınca'}</option>`).join(''),d.saldiri_kosulu)+boolAlan('Güneşte yanar','yanar',d.yanar)+boolAlan('Doğal spawn','dogal_spawn',d.dogal_spawn)+cokluAlan('Spawn olabileceği bloklar (hiçbiri seçili değilse doğal spawn olmaz)','spawn_bloklari',S.cfg.bloklar,d.spawn_bloklari,'Blok kaydı yok.')+alan('Spawn miktarı min','spawn_min',d.spawn_min??1,'number','min="1"')+alan('Spawn miktarı max','spawn_max',d.spawn_max??1,'number','min="1"')+alan('Blok başına spawn şansı (%)','spawn_sikligi',d.spawn_sikligi??1,'number','min="0" max="100" step="0.01"')+cokluAlan('Spawn yumurtaları','yumurtalar',Object.fromEntries(Object.entries(S.cfg.esyalar||{}).filter(([k,v])=>v.yumurta)),d.yumurtalar,'Yumurta olarak işaretlenmiş eşya yok.')+alan('Yumurta spawn min','yumurta_min',d.yumurta_min??1,'number','min="1"')+alan('Yumurta spawn max','yumurta_max',d.yumurta_max??1,'number','min="1"')+dusurulerAlan()+gorunumAlan(d)+animasyonAlan(d)+`<div class="alan full"><p class="ipucu">Model ön izlemesi için Ön İzle → Canlılar bölümünü aç. Altı yüzün görsellerini ve animasyon değerlerini yukarıdan seçerek ayarlayabilirsin; JSON yazmana gerek yok.</p></div>`;
+ }else{
+  h+=sesFormHtml(d);
+ }
+ h+='</div><div class="eylem"><button class="ana" id="kayitSil">Kaydı sil</button></div><p class="ipucu">Değişiklikler bellekte tutulur. Kalıcı hale getirmek ve oyuna aktarmak için sağ üstteki Kaydet düğmesine bas.</p>';return h}
+// ====================================================================================
+// Gelişmiş form bileşenleri: ışık yayma, liste/seçim kutuları, JSON yerine otomatik arayüzler, ses ekleme
+// ====================================================================================
+const ISIK_VARSAYILAN={25:15,26:14,27:14}; // lav, ateş, meşale: eski sabit değerler (oyundaki varsayılanla aynı)
+const isikSinir=v=>{const n=Math.round(Number(v));return Number.isFinite(n)?Math.max(0,Math.min(15,n)):0};
+const isikMetni=v=>v<=0?'Işık yaymaz.':v>=15?'En parlak (lav gibi): yaklaşık 14 blok uzağa kadar aydınlatır.':`Çevresine ışık yayar; her blokta 1 azalır, yaklaşık ${v-1} blok uzağa ulaşır.`;
+function isikAlan(d,id){const v=isikSinir(d.isik??ISIK_VARSAYILAN[id]??0);
+  return `<div class="alan full"><label>💡 Işık yayma miktarı (0–15, varsayılan 0)</label><div class="isikSat"><input type="range" id="isikRange" min="0" max="15" step="1" value="${v}"><input data-field="isik" type="number" min="0" max="15" step="1" value="${v}"></div><div class="ipucu" id="isikMetin">${isikMetni(v)}</div></div>`}
+function isikBagla(form){const r=form.querySelector('#isikRange'),n=form.querySelector('[data-field=isik]'),m=form.querySelector('#isikMetin');if(!r||!n)return;
+  const goster=v=>{r.value=v;m.textContent=isikMetni(v)};
+  r.addEventListener('input',()=>{n.value=r.value;m.textContent=isikMetni(+r.value);n.dispatchEvent(new Event('change'))});
+  n.addEventListener('input',()=>goster(isikSinir(n.value)));n.addEventListener('change',()=>goster(isikSinir(n.value)))}
+function sayiKenetle(el){let n=Number(el.value);if(!Number.isFinite(n)||el.value==='')n=Number(el.min)||0;
+  if(el.min!==''&&n<+el.min)n=+el.min;if(el.max!==''&&n>+el.max)n=+el.max;if(el.step==='1')n=Math.round(n);
+  if(String(n)!==el.value)el.value=n;return n}
+
+// Çoklu seçim: seçili/seçilmemiş kutucuklu liste (Ctrl+tık gerektiren çoklu <select> yerine)
+function cokluAlan(label,key,obj,selected,bos){const ent=Object.entries(obj||{}),var_=ent.map(([k])=>String(k)),sel=(selected||[]).map(String).filter(k=>var_.includes(k));
+  return `<div class="alan full coklu" data-coklu="${key}"><label>${label} <small class="say">(${sel.length} seçili)</small></label>${ent.length?`${ent.length>8?'<input type="search" data-ara placeholder="Ara…">':''}<div class="liste">${ent.map(([k,v])=>`<label class="${sel.includes(String(k))?'on':''}"><input type="checkbox" value="${esc(k)}" ${sel.includes(String(k))?'checked':''}> ${esc(v.ad||v.isim||k)} <small>#${esc(k)}</small></label>`).join('')}</div>`:`<div class="ipucu">${bos||'Seçilebilecek kayıt yok.'}</div>`}</div>`}
+function cokluBagla(form,o,id){form.querySelectorAll('[data-coklu]').forEach(box=>{const key=box.dataset.coklu,say=()=>{const s=box.querySelector('.say');if(s)s.textContent=`(${box.querySelectorAll('.liste input:checked').length} seçili)`};
+  box.querySelectorAll('.liste input[type=checkbox]').forEach(cb=>cb.addEventListener('change',()=>{o[id][key]=[...box.querySelectorAll('.liste input:checked')].map(x=>x.value);cb.parentElement.classList.toggle('on',cb.checked);say();kirliYap()}));
+  const ara=box.querySelector('[data-ara]');if(ara)ara.addEventListener('input',()=>{const q=ara.value.trim().toLowerCase();box.querySelectorAll('.liste label').forEach(l=>l.hidden=!!q&&!l.textContent.toLowerCase().includes(q))})})}
+
+// Canlı: ölünce düşenler (liste), görünüm (altı yüz), animasyon (sayı kutuları) — JSON yazmaya gerek yok
+const YUZ_ADLARI=[['sag','Sağ yüz'],['sol','Sol yüz'],['ust','Üst yüz'],['alt','Alt yüz'],['on','Ön yüz'],['arka','Arka yüz']];
+function dusurulerAlan(){return `<div class="alan full"><label>Ölünce düşenler</label><div class="liste2" data-dus></div></div>`}
+function dusurulerBagla(form,o,id){const box=form.querySelector('[data-dus]');if(!box)return;
+  const L=()=>(o[id].dusuruler=Array.isArray(o[id].dusuruler)?o[id].dusuruler:[]);
+  const secenek=v=>{const es=Object.entries(S.cfg.esyalar||{}),bl=Object.entries(S.cfg.bloklar||{}),bil=v&&![...es,...bl].some(([k])=>String(k)===String(v));
+    const op=([k,e])=>`<option value="${esc(k)}" ${String(v)===String(k)?'selected':''}>${esc(e.ad||k)} (#${esc(k)})</option>`;
+    return `<option value="">— seç —</option>${bil?`<option value="${esc(v)}" selected>Bilinmeyen #${esc(v)}</option>`:''}<optgroup label="Eşyalar">${es.map(op).join('')}</optgroup><optgroup label="Bloklar">${bl.map(op).join('')}</optgroup>`};
+  const ciz=()=>{const l=L();
+    box.innerHTML=(l.length?`<div class="satir baslik"><span>Düşen eşya / blok</span><span>En az</span><span>En çok</span><span></span></div>`:'<div class="ipucu">Henüz düşen yok: canlı ölünce hiçbir şey bırakmaz.</div>')
+      +l.map((r,i)=>`<div class="satir" data-i="${i}"><select data-k="id">${secenek(r.id)}</select><input type="number" data-k="min" min="0" max="64" step="1" value="${r.min??1}"><input type="number" data-k="max" min="0" max="64" step="1" value="${r.max??r.min??1}"><button type="button" class="kucuk tehlike" data-sil="${i}" title="Bu satırı sil">✕</button></div>`).join('')
+      +`<div><button type="button" class="kucuk" data-ekle>＋ Düşen ekle</button></div>`;
+    box.querySelectorAll('.satir[data-i]').forEach(sat=>{const i=+sat.dataset.i;
+      sat.querySelector('[data-k=id]').onchange=e=>{L()[i].id=e.target.value===''?0:Number(e.target.value);kirliYap()};
+      for(const k of['min','max'])sat.querySelector(`[data-k=${k}]`).onchange=e=>{const r=L()[i];r[k]=sayiKenetle(e.target);
+        if(+r.max<+r.min){if(k==='min')r.max=r.min;else r.min=r.max;sat.querySelector('[data-k=min]').value=r.min;sat.querySelector('[data-k=max]').value=r.max}kirliYap()}});
+    box.querySelectorAll('[data-sil]').forEach(b=>b.onclick=()=>{L().splice(+b.dataset.sil,1);kirliYap();ciz()});
+    box.querySelector('[data-ekle]').onclick=()=>{const ilk=Object.keys(S.cfg.esyalar||{})[0]||Object.keys(S.cfg.bloklar||{})[0];L().push({id:ilk?Number(ilk):0,min:1,max:1});kirliYap();ciz()}};
+  ciz()}
+function gorunumAlan(d){const g=d.gorunum||{},mob=S.items.filter(i=>i.grp==='moblar');
+  const opt=v=>`<option value="">— varsayılan —</option>`+mob.map(i=>`<option value="${esc(i.key)}" ${v===i.key?'selected':''}>${esc(i.ad)} (${esc(i.key)})</option>`).join('')+(v&&!mob.some(i=>i.key===v)?`<option value="${esc(v)}" selected>${esc(v)} (listede yok)</option>`:'');
+  return `<div class="alan full"><label>Görünüm — hangi yüzde hangi görsel</label>${mob.length?'':'<div class="uyari">Hiç entity görseli yok. Görseller sekmesinde “Entity” türünde görsel ekleyince burada seçebilirsin.</div>'}<div class="yuzGrid">${YUZ_ADLARI.map(([k,e])=>`<div><label>${e}</label><select data-yuz="${k}">${opt(g[k]||'')}</select></div>`).join('')}</div><div class="sat" style="margin-top:8px"><select data-yuz-hepsi>${opt('').replace('— varsayılan —','— tüm yüzler için bir görsel seç —')}</select><button type="button" class="kucuk" data-yuz-uygula>Hepsine uygula</button></div></div>`}
+function gorunumBagla(form,o,id){const yaz=(k,v)=>{const g=o[id].gorunum=o[id].gorunum&&typeof o[id].gorunum==='object'?o[id].gorunum:{};if(v)g[k]=v;else delete g[k];kirliYap()};
+  form.querySelectorAll('[data-yuz]').forEach(s=>s.onchange=()=>yaz(s.dataset.yuz,s.value));
+  const u=form.querySelector('[data-yuz-uygula]'),h=form.querySelector('[data-yuz-hepsi]');
+  if(u)u.onclick=()=>{if(!h.value){durum('Önce “Hepsine uygula” kutusundan bir görsel seç.','hata');return}form.querySelectorAll('[data-yuz]').forEach(s=>{s.value=h.value;yaz(s.dataset.yuz,h.value)})}}
+function animasyonAlan(d){const a=d.animasyon||{},y=a.yurume||{},k=a.kafa||{},f=(e,yol,min,max,st,v)=>`<div><label>${e}</label><input type="number" data-anim="${yol}" min="${min}" max="${max}" step="${st}" value="${v}"></div>`;
+  return `<div class="alan full"><label>Hareket animasyonu</label><div class="yuzGrid">${f('Yürüme genliği (bacak sallanması)','yurume.genlik',0,1.5,0.01,y.genlik??0.48)}${f('Yürüme hızı','yurume.hiz',0,30,0.5,y.hiz??8)}${f('Kafa sallanma genliği','kafa.genlik',0,1,0.01,k.genlik??0.08)}</div><div class="ipucu">Değerleri Ön İzle sekmesinde canlı görebilirsin.</div></div>`}
+function animasyonBagla(form,o,id){form.querySelectorAll('[data-anim]').forEach(el=>el.onchange=()=>{const v=sayiKenetle(el),yol=el.dataset.anim.split('.');
+  let a=o[id].animasyon=o[id].animasyon&&typeof o[id].animasyon==='object'?o[id].animasyon:{};for(const p of yol.slice(0,-1))a=a[p]=a[p]&&typeof a[p]==='object'?a[p]:{};a[yol[yol.length-1]]=v;kirliYap()})}
+
+// ---------------- Tarif yöneticisi ----------------
+// Oyunun eskiden koda gömülü olan tarifleri. Tarifler sekmesindeki "Varsayılan tarifleri ekle" düğmesi bunları ekler (var olanlara dokunmaz).
+const VARSAYILAN_TARIFLER={"tarif_1": {"ad": "Odun → Tahta", "tur": "calisma_masasi", "oruntu": [5, 0, 0, 0, 0, 0, 0, 0, 0], "malzemeler": [], "girdi": 0, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 7, "sonuc_miktar": 4}, "tarif_2": {"ad": "Tahta → Çubuk", "tur": "calisma_masasi", "oruntu": [7, 0, 0, 7, 0, 0, 0, 0, 0], "malzemeler": [], "girdi": 0, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 100, "sonuc_miktar": 4}, "tarif_3": {"ad": "Çalışma Masası", "tur": "calisma_masasi", "oruntu": [7, 7, 0, 7, 7, 0, 0, 0, 0], "malzemeler": [], "girdi": 0, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 19, "sonuc_miktar": 1}, "tarif_4": {"ad": "Tahta Kazma", "tur": "calisma_masasi", "oruntu": [7, 7, 7, 0, 100, 0, 0, 100, 0], "malzemeler": [], "girdi": 0, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 110, "sonuc_miktar": 1}, "tarif_5": {"ad": "Taş Kazma", "tur": "calisma_masasi", "oruntu": [8, 8, 8, 0, 100, 0, 0, 100, 0], "malzemeler": [], "girdi": 0, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 111, "sonuc_miktar": 1}, "tarif_6": {"ad": "Demir Kazma", "tur": "calisma_masasi", "oruntu": [142, 142, 142, 0, 100, 0, 0, 100, 0], "malzemeler": [], "girdi": 0, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 112, "sonuc_miktar": 1}, "tarif_7": {"ad": "Altın Kazma", "tur": "calisma_masasi", "oruntu": [143, 143, 143, 0, 100, 0, 0, 100, 0], "malzemeler": [], "girdi": 0, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 113, "sonuc_miktar": 1}, "tarif_8": {"ad": "Elmas Kazma", "tur": "calisma_masasi", "oruntu": [14, 14, 14, 0, 100, 0, 0, 100, 0], "malzemeler": [], "girdi": 0, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 114, "sonuc_miktar": 1}, "tarif_9": {"ad": "Tahta Kürek", "tur": "calisma_masasi", "oruntu": [7, 0, 0, 100, 0, 0, 100, 0, 0], "malzemeler": [], "girdi": 0, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 120, "sonuc_miktar": 1}, "tarif_10": {"ad": "Taş Kürek", "tur": "calisma_masasi", "oruntu": [8, 0, 0, 100, 0, 0, 100, 0, 0], "malzemeler": [], "girdi": 0, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 121, "sonuc_miktar": 1}, "tarif_11": {"ad": "Demir Kürek", "tur": "calisma_masasi", "oruntu": [142, 0, 0, 100, 0, 0, 100, 0, 0], "malzemeler": [], "girdi": 0, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 122, "sonuc_miktar": 1}, "tarif_12": {"ad": "Altın Kürek", "tur": "calisma_masasi", "oruntu": [143, 0, 0, 100, 0, 0, 100, 0, 0], "malzemeler": [], "girdi": 0, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 123, "sonuc_miktar": 1}, "tarif_13": {"ad": "Elmas Kürek", "tur": "calisma_masasi", "oruntu": [14, 0, 0, 100, 0, 0, 100, 0, 0], "malzemeler": [], "girdi": 0, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 124, "sonuc_miktar": 1}, "tarif_14": {"ad": "Tahta Kılıç", "tur": "calisma_masasi", "oruntu": [7, 0, 0, 7, 0, 0, 100, 0, 0], "malzemeler": [], "girdi": 0, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 130, "sonuc_miktar": 1}, "tarif_15": {"ad": "Taş Kılıç", "tur": "calisma_masasi", "oruntu": [8, 0, 0, 8, 0, 0, 100, 0, 0], "malzemeler": [], "girdi": 0, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 131, "sonuc_miktar": 1}, "tarif_16": {"ad": "Demir Kılıç", "tur": "calisma_masasi", "oruntu": [142, 0, 0, 142, 0, 0, 100, 0, 0], "malzemeler": [], "girdi": 0, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 132, "sonuc_miktar": 1}, "tarif_17": {"ad": "Altın Kılıç", "tur": "calisma_masasi", "oruntu": [143, 0, 0, 143, 0, 0, 100, 0, 0], "malzemeler": [], "girdi": 0, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 133, "sonuc_miktar": 1}, "tarif_18": {"ad": "Elmas Kılıç", "tur": "calisma_masasi", "oruntu": [14, 0, 0, 14, 0, 0, 100, 0, 0], "malzemeler": [], "girdi": 0, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 134, "sonuc_miktar": 1}, "tarif_19": {"ad": "Tahta Balta", "tur": "calisma_masasi", "oruntu": [7, 7, 0, 7, 100, 0, 0, 100, 0], "malzemeler": [], "girdi": 0, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 150, "sonuc_miktar": 1}, "tarif_20": {"ad": "Tahta Balta (ters)", "tur": "calisma_masasi", "oruntu": [7, 7, 0, 100, 7, 0, 100, 0, 0], "malzemeler": [], "girdi": 0, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 150, "sonuc_miktar": 1}, "tarif_21": {"ad": "Taş Balta", "tur": "calisma_masasi", "oruntu": [8, 8, 0, 8, 100, 0, 0, 100, 0], "malzemeler": [], "girdi": 0, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 151, "sonuc_miktar": 1}, "tarif_22": {"ad": "Taş Balta (ters)", "tur": "calisma_masasi", "oruntu": [8, 8, 0, 100, 8, 0, 100, 0, 0], "malzemeler": [], "girdi": 0, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 151, "sonuc_miktar": 1}, "tarif_23": {"ad": "Demir Balta", "tur": "calisma_masasi", "oruntu": [142, 142, 0, 142, 100, 0, 0, 100, 0], "malzemeler": [], "girdi": 0, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 152, "sonuc_miktar": 1}, "tarif_24": {"ad": "Demir Balta (ters)", "tur": "calisma_masasi", "oruntu": [142, 142, 0, 100, 142, 0, 100, 0, 0], "malzemeler": [], "girdi": 0, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 152, "sonuc_miktar": 1}, "tarif_25": {"ad": "Altın Balta", "tur": "calisma_masasi", "oruntu": [143, 143, 0, 143, 100, 0, 0, 100, 0], "malzemeler": [], "girdi": 0, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 153, "sonuc_miktar": 1}, "tarif_26": {"ad": "Altın Balta (ters)", "tur": "calisma_masasi", "oruntu": [143, 143, 0, 100, 143, 0, 100, 0, 0], "malzemeler": [], "girdi": 0, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 153, "sonuc_miktar": 1}, "tarif_27": {"ad": "Elmas Balta", "tur": "calisma_masasi", "oruntu": [14, 14, 0, 14, 100, 0, 0, 100, 0], "malzemeler": [], "girdi": 0, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 154, "sonuc_miktar": 1}, "tarif_28": {"ad": "Elmas Balta (ters)", "tur": "calisma_masasi", "oruntu": [14, 14, 0, 100, 14, 0, 100, 0, 0], "malzemeler": [], "girdi": 0, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 154, "sonuc_miktar": 1}, "tarif_29": {"ad": "Sandık", "tur": "calisma_masasi", "oruntu": [5, 5, 0, 5, 5, 0, 0, 0, 0], "malzemeler": [], "girdi": 0, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 22, "sonuc_miktar": 1}, "tarif_30": {"ad": "Fırın", "tur": "calisma_masasi", "oruntu": [8, 8, 8, 8, 0, 8, 8, 8, 8], "malzemeler": [], "girdi": 0, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 23, "sonuc_miktar": 1}, "tarif_31": {"ad": "Kapı", "tur": "calisma_masasi", "oruntu": [7, 7, 0, 7, 7, 0, 7, 7, 0], "malzemeler": [], "girdi": 0, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 20, "sonuc_miktar": 1}, "tarif_33": {"ad": "Meşale (Kömür + Çubuk)", "tur": "calisma_masasi", "oruntu": [165, 0, 0, 100, 0, 0, 0, 0, 0], "malzemeler": [], "girdi": 0, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 27, "sonuc_miktar": 4}, "tarif_34": {"ad": "Çakmak (Demir Külçesi + Çakıl Taşı)", "tur": "serbest", "oruntu": [0, 0, 0, 0, 0, 0, 0, 0, 0], "malzemeler": [{"id": 142, "miktar": 1}, {"id": 161, "miktar": 1}], "girdi": 0, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 160, "sonuc_miktar": 1}, "tarif_35": {"ad": "Ham Demir → Demir Külçesi", "tur": "firin", "oruntu": [0, 0, 0, 0, 0, 0, 0, 0, 0], "malzemeler": [], "girdi": 140, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 142, "sonuc_miktar": 1}, "tarif_36": {"ad": "Ham Altın → Altın Külçesi", "tur": "firin", "oruntu": [0, 0, 0, 0, 0, 0, 0, 0, 0], "malzemeler": [], "girdi": 141, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 143, "sonuc_miktar": 1}, "tarif_37": {"ad": "Kum → Cam", "tur": "firin", "oruntu": [0, 0, 0, 0, 0, 0, 0, 0, 0], "malzemeler": [], "girdi": 4, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 9, "sonuc_miktar": 1}, "tarif_38": {"ad": "Kırıktaş → Taş", "tur": "firin", "oruntu": [0, 0, 0, 0, 0, 0, 0, 0, 0], "malzemeler": [], "girdi": 8, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 3, "sonuc_miktar": 1}, "tarif_39": {"ad": "Çiğ Biftek → Pişmiş Biftek", "tur": "firin", "oruntu": [0, 0, 0, 0, 0, 0, 0, 0, 0], "malzemeler": [], "girdi": 145, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 147, "sonuc_miktar": 1}, "tarif_40": {"ad": "Çiğ Koyun Eti → Pişmiş Koyun Eti", "tur": "firin", "oruntu": [0, 0, 0, 0, 0, 0, 0, 0, 0], "malzemeler": [], "girdi": 146, "girdi_miktar": 1, "yakit_miktar": 1, "pisirme_suresi": 10, "sonuc": 148, "sonuc_miktar": 1}};
+function varsayilanTarifleriEkle(){const o=tarifKayitlari();let n=0;const imza=d=>JSON.stringify([d.tur,d.tur==='calisma_masasi'?d.oruntu:d.tur==='firin'?d.girdi:d.malzemeler,d.sonuc]);
+  const var_=new Set(Object.values(o).map(imza));let i=1;
+  for(const d of Object.values(VARSAYILAN_TARIFLER)){if(var_.has(imza(d)))continue;while(o['tarif_'+i])i++;o['tarif_'+i]=JSON.parse(JSON.stringify(d));n++}
+  if(n)kirliYap();return n}
+function tarifKayitlari(){S.cfg.tarifler=S.cfg.tarifler||{};return S.cfg.tarifler}
+// ---------------- Görselli eşya seçici (tarifler) ----------------
+// Her seçim kutusu eşyanın/bloğun görselini gösterir. En son seçilen eşya listede en üste çıkar (tarayıcıda hatırlanır).
+const SON_SECIM_KEY='bj_son_secilen_esyalar';
+let sonSecilen=[];try{sonSecilen=JSON.parse(localStorage.getItem(SON_SECIM_KEY)||'[]')||[]}catch(e){sonSecilen=[]}
+function sonSecildi(id){id=String(id);sonSecilen=[id,...sonSecilen.filter(x=>x!==id)].slice(0,80);try{localStorage.setItem(SON_SECIM_KEY,JSON.stringify(sonSecilen))}catch(e){}}
+function secimListesi(){return {...(S.cfg.bloklar||{}),...(S.cfg.esyalar||{})}}
+// Eşya: kendi görseli. Blok: yan (yoksa üst/alt) doku. Oyunda da aynı kural geçerli.
+function ikonKaynagi(id){id=String(id);
+  if((S.cfg.esyalar||{})[id]){const it=S.items.find(i=>i.grp==='esyalar'&&i.key===id);if(it)return it}
+  const b=(S.cfg.bloklar||{})[id];
+  if(b)for(const k of [b.yan,b.ust,b.alt]){if(!k)continue;const it=S.items.find(i=>i.grp==='dokular'&&i.key===String(k));if(it)return it}
+  return null}
+function ikonCanvas(id,boy){const c=document.createElement('canvas');c.width=c.height=boy;const g=c.getContext('2d');g.imageSmoothingEnabled=false;const it=ikonKaynagi(id);if(it&&it.cv)g.drawImage(it.cv,0,0,boy,boy);return c}
+function pkKapat(){const p=document.getElementById('pkPop');if(p)p.remove();document.removeEventListener('pointerdown',pkDis,true);document.removeEventListener('keydown',pkEsc,true)}
+function pkDis(e){if(!(e.target&&e.target.closest&&e.target.closest('#pkPop')))pkKapat()}
+function pkEsc(e){if(e.key==='Escape')pkKapat()}
+function pkAc(capa,mevcut,onSec){pkKapat();
+  const hepsi=secimListesi(),ids=Object.keys(hepsi);
+  const sira=[...sonSecilen.filter(x=>hepsi[x]!==undefined),...ids.filter(x=>!sonSecilen.includes(x))];
+  const p=document.createElement('div');p.id='pkPop';
+  const satir=(id,ad)=>{const b=document.createElement('button');b.type='button';b.className='pkRow'+(String(id)===String(mevcut)&&id!==''?' on':'');
+    if(id!=='')b.append(ikonCanvas(Number(id),24));
+    const s=document.createElement('span');s.textContent=ad;b.append(s);
+    if(id!==''){const k=document.createElement('small');k.textContent='#'+id;b.append(k)}
+    b.onclick=()=>{if(id!=='')sonSecildi(id);pkKapat();onSec(id===''?0:Number(id))};return b};
+  p.append(satir('','— seç —'),...sira.map(id=>satir(id,hepsi[id].ad||id)));
+  document.body.append(p);
+  const r=capa.getBoundingClientRect(),w=300,h=Math.min(360,p.scrollHeight);
+  p.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px';
+  p.style.top=(r.bottom+4+h>innerHeight?Math.max(8,r.top-h-4):r.bottom+4)+'px';
+  setTimeout(()=>{document.addEventListener('pointerdown',pkDis,true);document.addEventListener('keydown',pkEsc,true)},0)}
+// Bir seçim kutusu: host içine düğme koyar; seçilince host.dataset.val güncellenir ve onSec(id) çağrılır.
+function pkBagla(host,mevcut,onSec,pasif){
+  host.innerHTML='';host.dataset.val=String(Number(mevcut)||0);
+  const b=document.createElement('button');b.type='button';b.className='pkBtn';b.disabled=!!pasif;
+  const yaz=id=>{const v=Number(id)||0;b.textContent='';
+    if(!v){const s=document.createElement('span');s.textContent='— seç —';b.append(s);return}
+    const e=secimListesi()[v];b.append(ikonCanvas(v,24));const s=document.createElement('span');s.textContent=e?`${e.ad||v} (#${v})`:`Bilinmeyen #${v}`;b.append(s)};
+  yaz(host.dataset.val);
+  b.onclick=ev=>{ev.stopPropagation();if(!b.disabled)pkAc(b,Number(host.dataset.val)||0,id=>{host.dataset.val=String(id);yaz(id);onSec(id)})};
+  host.append(b)}
+function tarifYonetimCiz(){const o=tarifKayitlari(),ids=Object.keys(o),id=yonSecim.tarifler&&o[yonSecim.tarifler]?yonSecim.tarifler:ids[0];yonSecim.tarifler=id||null;const p=$('yonetimPanel');
+ p.innerHTML=`<h2>Tarifler</h2><div class="yonetimGovde"><div><div class="eylem"><button class="ana" id="tarifYeni">＋ Yeni tarif</button><button id="tarifVarsayilan" title="Oyundaki eski tarifleri (alet, sandık, fırın, meşale, çakmak, fırın pişirmeleri…) listeye ekler">Varsayılan tarifleri ekle</button></div><div class="kayitListe">${ids.map(k=>`<button data-tarif="${esc(k)}" class="${k===id?'on':''}"><span class="ad"><span class="ik">${o[k].tur==='firin'?'🔥':o[k].tur==='serbest'?'✳':'▦'}</span><span>${esc(o[k].ad||'Adsız tarif')}</span></span><small>${o[k].tur==='firin'?'Fırın':o[k].tur==='serbest'?'Serbest':'Çalışma Masası'}</small></button>`).join('')||'<span class="ipucu">Henüz tarif yok.</span>'}</div></div><div id="tarifForm"></div></div>`;
+ $('tarifVarsayilan').onclick=()=>{const n=varsayilanTarifleriEkle();durum(n?n+' varsayılan tarif eklendi. Kaydet\'e basınca oyuna aktarılır.':'Varsayılan tarifler zaten listede.','ok');tarifYonetimCiz()};
+ $('tarifYeni').onclick=()=>{let n=1;while(o['tarif_'+n])n++;o['tarif_'+n]={ad:'Yeni Tarif',tur:'calisma_masasi',oruntu:Array(9).fill(0),malzemeler:[],girdi:0,girdi_miktar:1,yakit_miktar:1,pisirme_suresi:10,sonuc:0,sonuc_miktar:1};yonSecim.tarifler='tarif_'+n;kirliYap();tarifYonetimCiz()};
+ p.querySelectorAll('[data-tarif]').forEach(b=>b.onclick=()=>{yonSecim.tarifler=b.dataset.tarif;tarifYonetimCiz()});if(!id)return;
+ const d=o[id],f=$('tarifForm');const mat=d.malzemeler||[];const yakitlar=Object.entries({...S.cfg.esyalar,...S.cfg.bloklar}).filter(([,v])=>v.yakit).map(([k,v])=>[k,v.ad||k]);
+ f.innerHTML=`<div class="formGrid"><div class="alan"><label>Tarif adı</label><input data-tf="ad" value="${esc(d.ad||'')}"></div><div class="alan"><label>Tarif türü</label><select data-tf="tur"><option value="calisma_masasi" ${d.tur==='calisma_masasi'?'selected':''}>Çalışma Masası</option><option value="firin" ${d.tur==='firin'?'selected':''}>Fırın</option><option value="serbest" ${d.tur==='serbest'?'selected':''}>Serbest</option></select></div>
+ <div class="alan full" data-turbolum="calisma_masasi" ${d.tur==='calisma_masasi'?'':'hidden'}><label>3×3 örüntü (her hücreye bir blok/eşya)</label><div class="tarifGrid">${Array.from({length:9},(_,i)=>`<div class="pkHost" data-pk="oruntu" data-i="${i}" data-val="${Number((d.oruntu||[])[i])||0}"></div>`).join('')}</div></div>
+ <div class="alan full" data-turbolum="serbest" ${d.tur==='serbest'?'':'hidden'}><label>Gerekli eşyalar (konum önemli değil)</label><div id="serbestMalzemeler">${mat.map((m,i)=>`<div class="satir" style="margin:5px 0"><div class="pkHost" data-pk="mat" data-i="${i}" data-val="${Number(m.id)||0}" style="flex:1"></div><input data-matadet="${i}" type="number" min="1" max="64" value="${Math.max(1,+m.miktar||1)}" style="width:75px"><button type="button" class="kucuk" data-matsil="${i}">Sil</button></div>`).join('')}</div><button type="button" class="kucuk" id="matEkle">＋ Malzeme ekle</button></div>
+ <div class="alan full" data-turbolum="firin" ${d.tur==='firin'?'':'hidden'}><label>Fırına konulacak eşya</label><div class="pkHost" data-pk="tf" data-k="girdi" data-val="${Number(d.girdi)||0}"></div><label class="k2">Pişirilecek miktar</label><input data-tf="girdi_miktar" type="number" min="1" max="64" value="${d.girdi_miktar||1}"><label class="k2">Yakıt olarak harcanacak miktar</label><input data-tf="yakit_miktar" type="number" min="1" max="64" value="${d.yakit_miktar||1}"><label class="k2">Pişme süresi (saniye / eşya)</label><input data-tf="pisirme_suresi" type="number" min="0.1" step="0.1" value="${d.pisirme_suresi||10}"><p class="ipucu">Yakıt seçenekleri, Bloklar ve Eşyalar bölümünde “Bu bir yakıttır” olarak işaretlenen kayıtlardan okunur. Şu anda: ${yakitlar.map(x=>esc(x[1])).join(', ')||'Henüz yakıt tanımlanmamış.'}</p></div>
+ <div class="alan"><label>Üretilecek eşya / blok</label><div class="pkHost" data-pk="tf" data-k="sonuc" data-val="${Number(d.sonuc)||0}"></div></div><div class="alan"><label>Üretilecek miktar</label><input data-tf="sonuc_miktar" type="number" min="1" max="64" value="${d.sonuc_miktar||1}"></div></div><div class="eylem"><button class="ana" id="tarifSil">Tarifi sil</button></div><p class="ipucu">Tarifler gorseller.json içindeki "tarifler" alanına kaydedilir. Oyun bu tanımları buradan okur.</p>`;
+ f.querySelectorAll('[data-tf]').forEach(el=>el.onchange=()=>{let v=el.type==='number'?Math.max(+el.min||0,Math.min(+el.max||999999,+el.value||0)):el.value;d[el.dataset.tf]=v;kirliYap();if(el.dataset.tf==='tur')tarifYonetimCiz()});
+ f.querySelectorAll('.pkHost[data-pk]').forEach(h=>{const pk=h.dataset.pk,i=+h.dataset.i;pkBagla(h,Number(h.dataset.val)||0,id=>{
+   if(pk==='oruntu'){d.oruntu=d.oruntu||Array(9).fill(0);d.oruntu[i]=id}
+   else if(pk==='mat'){d.malzemeler=d.malzemeler||[];d.malzemeler[i]=d.malzemeler[i]||{id:0,miktar:1};d.malzemeler[i].id=id}
+   else d[h.dataset.k]=id;
+   kirliYap()})});
+  f.querySelectorAll('[data-matadet]').forEach(el=>el.onchange=()=>{d.malzemeler[+el.dataset.matadet].miktar=Math.max(1,+el.value||1);kirliYap()});
+ f.querySelectorAll('[data-matsil]').forEach(el=>el.onclick=()=>{d.malzemeler.splice(+el.dataset.matsil,1);kirliYap();tarifYonetimCiz()});
+ const add=f.querySelector('#matEkle');if(add)add.onclick=()=>{d.malzemeler=d.malzemeler||[];d.malzemeler.push({id:0,miktar:1});kirliYap();tarifYonetimCiz()};
+ f.querySelector('#tarifSil').onclick=()=>{if(confirm('Bu tarif silinsin mi?')){delete o[id];yonSecim.tarifler=null;kirliYap();tarifYonetimCiz()}};
+}
+
+// Sesler: cihazdan ses seçme
+S.sesDosya=new Map();   // yol → {blob,url,boyut,yazildi}: bu oturumda cihazdan seçilen sesler (Kaydet'te gorseller/ klasörüne yazılır)
+S.sesSilinecek=new Set();
+const SES_UZANTI={mp3:1,ogg:1,oga:1,wav:1,m4a:1,aac:1,flac:1,opus:1,webm:1,weba:1};
+const MIME_UZANTI={'audio/mpeg':'mp3','audio/mp3':'mp3','audio/ogg':'ogg','audio/wav':'wav','audio/x-wav':'wav','audio/wave':'wav','audio/mp4':'m4a','audio/x-m4a':'m4a','audio/aac':'aac','audio/flac':'flac','audio/x-flac':'flac','audio/opus':'opus','audio/webm':'webm'};
+const SES_KOSUL={ana_menu:'Ana menüdeyken',cok_oyunculu:'Çok oyunculu modda',tek_oyunculu:'Tek oyunculu modda',dunya:'Dünyada (arka plan)',item:'Eşya kullanılınca',canli:'Canlıyla ilgili',blok:'Blokla ilgili'};
+const SES_BLOK_EYLEM={kirma:'Blok kırılınca',koyma:'Blok konulunca',kirmaya_baslayinca:'Kırmaya başlayınca',etkilesim:'Bloğa tıklanınca'};
+const SES_CANLI_EYLEM={hasar:'Hasar alınca',olme:'Ölünce',sureli:'Belirli aralıklarla'};
+const boyutMetni=b=>b>=1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+function sesUzanti(f){const m=/\.([a-z0-9]+)$/i.exec(f.name||''),e=m&&m[1].toLowerCase();if(e&&SES_UZANTI[e])return e;return MIME_UZANTI[(f.type||'').toLowerCase()]||null}
+function sesYolu(ad,uz,haricId){const taban=slug(ad)||'ses',kullanimda=p=>S.sesDosya.has(p)||Object.entries(S.cfg.sesler||{}).some(([k,v])=>k!==haricId&&v&&v.dosya===p);
+  let yol=`sesler/${taban}.${uz}`,n=2;while(kullanimda(yol))yol=`sesler/${taban}_${n++}.${uz}`;return yol}
+function sesUrl(yol){const p=S.sesDosya.get(yol);return p?p.url:'../gorseller/'+encodeURI(yol)}
+function sesDosyaTut(yol,f){const e=S.sesDosya.get(yol);if(e)URL.revokeObjectURL(e.url);S.sesDosya.set(yol,{blob:f,url:URL.createObjectURL(f),boyut:f.size,yazildi:false});S.sesSilinecek.delete(yol)}
+function sesDosyaBirak(yol,haricId){if(!yol)return;if(Object.entries(S.cfg.sesler||{}).some(([k,v])=>k!==haricId&&v&&v.dosya===yol))return;
+  const e=S.sesDosya.get(yol);if(e){URL.revokeObjectURL(e.url);S.sesDosya.delete(yol)}S.sesSilinecek.add(yol)}
+function sesSec(coklu,cb){const i=$('sesDosyaSec');i.multiple=!!coklu;i.value='';i.onchange=()=>{const fl=[...i.files];i.value='';if(fl.length)cb(fl)};i.click()}
+function sesEkleSec(){sesSec(true,sesDosyalariEkle)}
+function sesDosyalariEkle(files){const o=kayitlar('sesler'),red=[];let son=null,n=0;
+  for(const f of files){const uz=sesUzanti(f);if(!uz){red.push(f.name);continue}
+    const ad=f.name.replace(/\.[^.]+$/,'').trim()||'Ses',yol=sesYolu(ad,uz);let id='ses_'+(slug(ad)||'ses'),k=2;while(o[id])id=`ses_${slug(ad)||'ses'}_${k++}`;
+    sesDosyaTut(yol,f);o[id]={ad,dosya:yol,ses_seviyesi:100,kosul:'dunya',aralik:5,etkilesim_esyalari:[],durduran_esyalar:[],bloklar:[],blok_eylem:'kirma',canlilar:[],canli_eylem:'hasar',canli_aralik:5};son=id;n++}
+  if(son){yonSecim.sesler=son;kirliYap();if(S.kategori==='sesler')yonetimCiz('sesler')}
+  if(n&&!red.length)durum(`${n} ses eklendi. Kaydet'e basınca oyun klasörüne (gorseller/sesler) kopyalanır.`,'ok');
+  else if(n)durum(`${n} ses eklendi; ses olmayan dosyalar atlandı: ${red.join(', ')}`,'hata');
+  else if(red.length)durum('Ses dosyası seçilmedi. Desteklenen: mp3, ogg, wav, m4a, aac, flac, opus, webm. Atlanan: '+red.join(', '),'hata')}
+function sesDegistir(o,id){sesSec(false,([f])=>{const uz=sesUzanti(f);if(!uz){durum('Bu dosya bir ses dosyası değil: '+f.name,'hata');return}
+  const eski=o[id].dosya,yol=sesYolu(o[id].ad||f.name.replace(/\.[^.]+$/,''),uz,id);sesDosyaBirak(eski,id);sesDosyaTut(yol,f);o[id].dosya=yol;kirliYap();yonetimCiz('sesler');durum(`Ses değiştirildi. Kaydet'e basınca oyun klasörüne yazılır.`,'ok')})}
+function sesDosyaAlan(d){const p=d.dosya?S.sesDosya.get(d.dosya):null;
+  return `<div class="alan full sesKutu"><label>🔊 Ses dosyası</label><div class="sesSatir"><span class="sesAd">${d.dosya?esc(d.dosya.replace(/^sesler\//,'')):'<i>Henüz ses seçilmedi</i>'}</span><button type="button" id="sesDegis" class="ana">${d.dosya?'Başka ses seç…':'Cihazdan ses seç…'}</button></div>${d.dosya?`<audio controls preload="metadata" src="${esc(sesUrl(d.dosya))}"></audio><div class="ipucu" id="sesBilgi">${p?`Cihazdan eklendi · ${boyutMetni(p.boyut)} · ${p.yazildi?`gorseller/${esc(d.dosya)} olarak diske yazıldı.`:`Kaydet'e basınca gorseller/${esc(d.dosya)} olarak yazılır.`}`:`gorseller/${esc(d.dosya)}`}</div>`:`<div class="ipucu">Cihazından mp3, ogg, wav, m4a, aac, flac, opus ya da webm seçebilirsin.</div>`}</div>`}
+function sesFormHtml(d){const kosul=d.kosul||'dunya',sec=(a,m)=>Object.entries(m).map(([k,e])=>`<option value="${k}" ${a===k?'selected':''}>${e}</option>`).join('');
+  let h=sesDosyaAlan(d)+secAlan('Ne zaman çalsın?','kosul',sec(kosul,SES_KOSUL),kosul)+alan('Ses seviyesi (0–100)','ses_seviyesi',d.ses_seviyesi??100,'number','min="0" max="100" step="1"')+alan('Tekrar aralığı (sn)','aralik',d.aralik??5,'number','min="0" step="0.1"');
+  if(kosul==='item')h+=cokluAlan('Etkileşen eşyalar','etkilesim_esyalari',S.cfg.esyalar,d.etkilesim_esyalari,'Eşya yok.')+cokluAlan('Sesi durduran eşyalar','durduran_esyalar',S.cfg.esyalar,d.durduran_esyalar,'Eşya yok.');
+  if(kosul==='blok')h+=cokluAlan('Bloklar','bloklar',S.cfg.bloklar,d.bloklar,'Blok yok.')+secAlan('Blok eylemi','blok_eylem',sec(d.blok_eylem||'kirma',SES_BLOK_EYLEM),d.blok_eylem);
+  if(kosul==='canli')h+=cokluAlan('Canlılar','canlilar',S.cfg.canlilar,d.canlilar,'Henüz canlı tanımlanmamış (Canlılar sekmesinden ekle).')+secAlan('Canlı eylemi','canli_eylem',sec(d.canli_eylem||'hasar',SES_CANLI_EYLEM),d.canli_eylem)+alan('Canlı süre aralığı (sn)','canli_aralik',d.canli_aralik??5,'number','min="0" step="0.1"');
+  return h}
+function sesBagla(form,o,id){const b=form.querySelector('#sesDegis');if(b)b.onclick=()=>sesDegistir(o,id);
+  const k=form.querySelector('[data-field=kosul]');if(k)k.addEventListener('change',()=>yonetimCiz('sesler'));
+  const a=form.querySelector('audio'),sv=form.querySelector('[data-field=ses_seviyesi]');
+  if(a){const vol=()=>{a.volume=Math.max(0,Math.min(1,(Number(sv&&sv.value)||0)/100))};vol();if(sv)sv.addEventListener('input',vol);
+    const bi=form.querySelector('#sesBilgi'),taban=bi?bi.textContent:'';a.addEventListener('loadedmetadata',()=>{if(bi&&isFinite(a.duration))bi.textContent=taban+' · süre '+a.duration.toFixed(1)+' sn'});
+    a.addEventListener('error',()=>{if(bi)bi.textContent=taban+' · ⚠ ses önizlenemedi (dosya bulunamadı ya da tarayıcı biçimi desteklemiyor).'})}}
+
+// Görseller sekmesindeki tarif: 3×3 seçim kutuları (eski "7,7,0/7,7,0/0,0,0" biçimini otomatik üretir)
+function tarifGridCiz(acik){const g=$('ozTarifGrid');if(!g)return;const v=$('ozRecipe').value.trim(),rows=v?v.split('/').map(r=>r.split(',').map(x=>Number(x.trim())||0)):[];
+  g.innerHTML='';for(let r=0;r<3;r++)for(let c=0;c<3;c++){const h=document.createElement('div');h.className='pkHost';h.dataset.r=r;h.dataset.c=c;g.appendChild(h);pkBagla(h,(rows[r]||[])[c]||0,()=>tarifGridYaz(),!acik)}}
+function tarifGridYaz(){const m=[0,1,2].map(r=>[0,1,2].map(c=>Number($('ozTarifGrid').querySelector(`[data-r="${r}"][data-c="${c}"]`).dataset.val)||0));$('ozRecipe').value=m.every(r=>r.every(x=>!x))?'':m.map(r=>r.join(',')).join('/')}
+
+// Dünya üretim ayarları gorseller.json içinde saklanır ve oyun tarafından doğrudan okunur.
+function dunyaBoyutuCiz(){
+ const p=$('yonetimPanel'),d=S.cfg.dunya_ayarlari||{},y=d.yer_yuzu||{},g=d.gok_yuzu||{};
+ const n=(v,def)=>Number.isFinite(+v)?+v:def;
+ p.innerHTML=`<h2>Dünya Ayarları</h2><h3>Dünya Yüksekliğini Değiştirme</h3><div class="formGrid">
+ <div class="alan"><label>Dünya Yüksekliği (0 = sonsuz)</label><input id="dH" type="number" min="0" max="2048" step="1" value="${n(d.yukseklik,96)}"></div>
+ <div class="alan"><label>Dünya Sınırı (0 = sınırsız)</label><input id="dSinir" type="number" min="0" step="1" value="${n(d.sinir,0)}"></div>
+ <h3 class="full">Yer Yüzü Şekilleri</h3>
+ <div class="alan"><label>Dağların Yüksekliği (min)</label><input id="dagMin" type="number" min="1" step="0.1" value="${n(y.dag_min,26)}"></div><div class="alan"><label>Dağların Yüksekliği (max)</label><input id="dagMax" type="number" min="1" step="0.1" value="${n(y.dag_max,82)}"></div>
+ <div class="alan"><label>Ağaçların Yüksekliği (min)</label><input id="agacMin" type="number" min="1" step="0.1" value="${n(y.agac_min,4)}"></div><div class="alan"><label>Ağaçların Yüksekliği (max)</label><input id="agacMax" type="number" min="1" step="0.1" value="${n(y.agac_max,6)}"></div>
+ <div class="alan"><label>Maden Oluşumları Sıklığı (%)</label><input id="maden" type="number" min="0" max="100" step="0.1" value="${n(y.maden_siklik,100)}"></div>
+ <div class="alan"><label>Ağaçlar Oluşsun mu?</label><input id="agacAcik" type="checkbox" ${y.agaclar!==false?'checked':''}></div>
+ <div class="alan"><label>Ağaçların Bu Boyuttaki Odunu (Blok ID)</label><select id="agacOdun">${blokSec(y.agac_odun,5)}</select></div>
+ <div class="alan"><label>Ağaçların Bu Boyuttaki Yaprağı (Blok ID)</label><select id="agacYaprak">${blokSec(y.agac_yaprak,6)}</select></div>
+ <div class="alan"><label>Ağaçların Oluşma Sıklığı (%)</label><input id="agacSiklik" type="number" min="0" max="100" step="0.1" value="${n(y.agac_siklik,1.5)}"></div>
+ <div class="alan"><label>Yapıların Oluşma Sıklığı (%)</label><input id="yapiSiklik" type="number" min="0" max="100" step="0.1" value="${n(y.yapi_siklik,0)}"></div>
+ <h3 class="full">Gece-Gündüz Döngüsü</h3><div class="alan"><label>Tick / saniye</label><input id="gunTps" type="number" min="1" max="200" value="${n((d.gun_dongusu||{}).tick_saniye,20)}"></div><div class="alan"><label>Bir oyun günü kaç tick? (24000 = 20 dakika)</label><input id="gunTick" type="number" min="1200" max="240000" value="${n((d.gun_dongusu||{}).gun_tick,24000)}"></div><h3 class="full">Gök Yüzü Rengi</h3><div class="alan"><label>Bulutlar Oluşsun mu?</label><input id="bulutAcik" type="checkbox" ${g.bulutlar!==false?'checked':''}></div>
+ <div class="alan"><label>Gök Yüzü Rengi</label><input id="gokRenk" type="color" value="${g.renk||'#87ceeb'}"></div><div class="alan"><label>Bulut Rengi</label><input id="bulutRenk" type="color" value="${g.bulut_renk||'#ffffff'}"></div>
+ <div class="alan full eyle"><button class="ana" id="dunyaKaydet">Ayarları Uygula</button><span class="ipucu">Kaydet'e bastığında gorseller.json ve gorseller.js içine yazılır. Oyun yeni dünya oluştururken bu ayarları kullanır.</span></div></div>`;
+ $('dunyaKaydet').onclick=()=>{const val=id=>Number($(id).value),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ S.cfg.dunya_ayarlari={yukseklik:clamp(val('dH'),0,2048),sinir:Math.max(0,val('dSinir')),yer_yuzu:{dag_min:Math.max(1,val('dagMin')),dag_max:Math.max(1,val('dagMax')),agac_min:Math.max(1,val('agacMin')),agac_max:Math.max(1,val('agacMax')),maden_siklik:clamp(val('maden'),0,100),agaclar:$('agacAcik').checked,agac_odun:+$('agacOdun').value,agac_yaprak:+$('agacYaprak').value,agac_siklik:clamp(val('agacSiklik'),0,100),yapi_siklik:clamp(val('yapiSiklik'),0,100)},gok_yuzu:{bulutlar:$('bulutAcik').checked,renk:$('gokRenk').value,bulut_renk:$('bulutRenk').value},gun_dongusu:{tick_saniye:clamp(val('gunTps'),1,200),gun_tick:clamp(val('gunTick'),1200,240000)}};kirliYap();durum('Dünya ayarları kaydedilmeye hazır. Oyuna aktarmak için Kaydet düğmesine bas.','ok')};
+}
+function blokSec(secili,vars){return Object.entries(S.cfg.bloklar||{}).map(([id,b])=>`<option value="${esc(id)}" ${String(secili??vars)===id?'selected':''}>${esc(b.ad||id)} (#${id})</option>`).join('')}
+function yapilarCiz(){const p=$('yonetimPanel');S.cfg.yapilar=S.cfg.yapilar||{};const o=S.cfg.yapilar;
+ const ozet=v=>{const n=Array.isArray(v.bloklar)?v.bloklar.length:0;return n?`${n} blok · ${Number(v.siklik)||0}%`:`${Number(v.siklik)||0}% · tek blok`};
+ p.innerHTML=`<h2>Yapılar</h2><p class="ipucu">Dünya oluşurken yerleştirilecek yapıları tanımla. Düzenleme modundan indirdiğin JSON dosyasını içe aktararak çok bloklu yapılar ekleyebilirsin.</p><div class="yonetimGovde"><div><div class="eylem"><button class="ana" id="yapiEkle">＋ Yapı Ekle</button> <button id="yapiIceAktar">📥 JSON İçe Aktar</button><input id="yapiDosya" type="file" accept="application/json,.json" hidden></div><div class="kayitListe">${Object.entries(o).map(([id,v])=>`<button data-id="${esc(id)}"><span>${esc(v.ad||id)}</span><small>${ozet(v)}</small></button>`).join('')||'<span class="ipucu">Henüz yapı eklenmedi.</span>'}</div></div><div id="yapiForm"><p class="ipucu">Yapı ekleyin veya düzenleme modundan indirdiğiniz .json dosyasını içe aktarın.</p></div></div>`;
+ $('yapiEkle').onclick=()=>{let id='yapi_'+Date.now();o[id]={ad:'Yeni Yapı',siklik:1,blok:3,bloklar:null};kirliYap();yapilarCiz();yapiDuzenle(id)};
+ $('yapiIceAktar').onclick=()=>$('yapiDosya').click();
+ $('yapiDosya').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  try{const data=JSON.parse(await f.text());const bl=Array.isArray(data.bloklar)?data.bloklar:null;
+    if(!bl||!bl.length){durum('Geçersiz yapı dosyası: bloklar dizisi yok.','err');return}
+    let id='yapi_'+Date.now();const ad=(data.ad||f.name.replace(/\.json$/i,'')||'İçe aktarılan').toString().slice(0,48);
+    o[id]={ad,siklik:1,blok:bl[0][3]||3,bloklar:bl.map(r=>[+r[0]|0,+r[1]|0,+r[2]|0,Math.max(1,Math.min(255,+r[3]|0))]),w:data.w,h:data.h,d:data.d};
+    kirliYap();durum(`Yapı içe aktarıldı: ${ad} (${bl.length} blok). Kaydet ile oyuna yaz.`,'ok');yapilarCiz();yapiDuzenle(id);
+  }catch(err){durum('JSON okunamadı: '+(err.message||err),'err')}};
+ p.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>yapiDuzenle(b.dataset.id));
+ function yapiDuzenle(id){const v=o[id],f=$('yapiForm');if(!v)return;const n=Array.isArray(v.bloklar)?v.bloklar.length:0;
+  f.innerHTML=`<div class="formGrid"><div class="alan"><label>Yapı adı</label><input id="yaAd" value="${esc(v.ad)}"></div><div class="alan"><label>Oluşma sıklığı (%)</label><input id="yaSik" type="number" min="0" max="100" step="0.1" value="${v.siklik??1}"></div><div class="alan"><label>Yedek tek blok (blok listesi yoksa)</label><select id="yaBlok">${blokSec(v.blok,3)}</select></div><div class="alan full"><label>Blok listesi</label><div class="ipucu">${n?`${n} blok yüklü${v.w?` · boyut ${v.w}×${v.h}×${v.d}`:''}`:'Blok listesi yok — düzenleme modundan JSON içe aktar veya tek blok kullan.'}</div>${n?`<button id="yaTemizle">Blok listesini temizle</button>`:''}</div>${cokluAlan('Yapının oluşabileceği zemin blokları (hiçbiri seçilmezse serbest)','spawn_bloklari',S.cfg.bloklar,v.spawn_bloklari,'Blok seçilmedi: yapı her zeminde oluşabilir.')}<div class="alan full"><button class="ana" id="yaUygula">Uygula</button> <button class="tehlike" id="yaSil">Sil</button><p class="ipucu">Blok listesi varsa dünya üretimi bu listeyi zemin üstüne yerleştirir. Yoksa eski tek blok tabanı kullanılır.</p></div></div>`;
+  f.querySelectorAll('[data-coklu="spawn_bloklari"] .liste input[type=checkbox]').forEach(cb=>cb.onchange=()=>{v.spawn_bloklari=[...f.querySelectorAll('[data-coklu="spawn_bloklari"] .liste input:checked')].map(x=>x.value);const c=f.querySelector('[data-coklu="spawn_bloklari"] .say');if(c)c.textContent=`(${v.spawn_bloklari.length} seçili)`;cb.parentElement.classList.toggle('on',cb.checked);kirliYap()});
+  const ara=f.querySelector('[data-coklu="spawn_bloklari"] [data-ara]');if(ara)ara.oninput=()=>{const q=ara.value.trim().toLowerCase();f.querySelectorAll('[data-coklu="spawn_bloklari"] .liste label').forEach(l=>l.hidden=!!q&&!l.textContent.toLowerCase().includes(q))};
+  $('yaUygula').onclick=()=>{v.ad=$('yaAd').value.trim()||id;v.siklik=Math.max(0,Math.min(100,+$('yaSik').value||0));v.blok=+$('yaBlok').value;kirliYap();yapilarCiz();yapiDuzenle(id)};
+  $('yaSil').onclick=()=>{delete o[id];kirliYap();yapilarCiz()};
+  const t=$('yaTemizle');if(t)t.onclick=()=>{v.bloklar=null;delete v.w;delete v.h;delete v.d;kirliYap();yapilarCiz();yapiDuzenle(id)}}
+}
+
+let preview3d=null;
+function onizleCiz(){
+ const p=$('yonetimPanel');p.innerHTML=`<h2>Ön İzle – Gerçek zamanlı 3B görünüm</h2>
+ <p class="ipucu">Bir blok, eşya veya canlı seç. Canlılar altı yönden atanmış dokularla 3B modellenir; fareyle sürükleyerek döndürebilir, tekerlekle yakınlaştırabilirsin.</p>
+ <div class="formGrid"><div class="alan"><label>Nesne türü</label><select id="previewPick"><option value="bloklar">Bloklar</option><option value="esyalar">Eşyalar</option><option value="canlilar" selected>Canlılar</option></select></div><div class="alan"><label>Seçili nesne</label><select id="previewItem"></select></div>
+ <div class="alan full"><div id="previewCanvas" style="height:390px;min-height:280px;background:radial-gradient(ellipse at center,#39434b,#15191d);border:1px solid var(--ln);border-radius:9px;overflow:hidden;touch-action:none"></div></div>
+ <div class="alan full"><div class="eylem"><button id="previewReset">Görünümü sıfırla</button><button id="previewAnim" class="sec">Animasyonu durdur</button></div><p id="previewInfo" class="ipucu"></p></div></div>`;
+ const type=$('previewPick'),pick=$('previewItem');
+ const fill=()=>{const entries=Object.entries(S.cfg[type.value]||{});pick.innerHTML=entries.map(([id,v])=>`<option value="${esc(id)}">${esc(v.ad||id)} (#${esc(id)})</option>`).join('');if(entries.length)draw(entries[0][0]);else{pick.innerHTML='<option value="">Kayıt yok</option>';draw(null)}};
+ type.onchange=fill;pick.onchange=()=>draw(pick.value);$('previewReset').onclick=()=>{if(preview3d){preview3d.root.rotation.set(0,type.value==='esyalar'?0:.55,0);preview3d.camera.position.set(0,2.35,5);preview3d.camera.lookAt(0,.45,0)}};
+ $('previewAnim').onclick=()=>{if(!preview3d)return;preview3d.running=!preview3d.running;$('previewAnim').textContent=preview3d.running?'Animasyonu durdur':'Animasyonu oynat'};
+ function draw(id){if(preview3d){cancelAnimationFrame(preview3d.raf);preview3d.renderer.dispose();preview3d.host.replaceChildren();preview3d=null}
+  const host=$('previewCanvas');if(!id){$('previewInfo').textContent='Bu kategoride henüz kayıt yok.';return}if(!window.THREE){$('previewInfo').textContent='Three.js yüklenemedi.';return}
+  const kind=type.value,data=(S.cfg[kind]||{})[id]||{},scene=new THREE.Scene();scene.background=new THREE.Color(0x202830);
+  const camera=new THREE.PerspectiveCamera(42,1,.1,100);camera.position.set(0,2.35,5);camera.lookAt(0,.45,0);
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));host.appendChild(renderer.domElement);renderer.domElement.style.width='100%';renderer.domElement.style.height='100%';
+  scene.add(new THREE.HemisphereLight(0xffffff,0x52606a,2));const light=new THREE.DirectionalLight(0xffffff,2.2);light.position.set(3,5,4);scene.add(light);
+  const root=new THREE.Group();root.position.y=.38;scene.add(root);const floor=new THREE.Mesh(new THREE.CircleGeometry(2.3,48),new THREE.MeshBasicMaterial({color:0x35404a}));floor.rotation.x=-Math.PI/2;floor.position.y=.36;scene.add(floor);
+  const mat=(color=0x9aa7ad)=>new THREE.MeshStandardMaterial({color,roughness:.86});
+  const textureFor=key=>{const it=S.items.find(x=>x.ad===key||x.path===key||x.path.split('/').pop().replace(/\.png$/i,'')===key||(x.grp==='moblar'&&x.key===key));if(!it)return null;const tx=new THREE.CanvasTexture(it.cv);tx.magFilter=THREE.NearestFilter;tx.minFilter=THREE.NearestFilter;tx.needsUpdate=true;return tx};
+  const faceMats=()=>{const f=data.gorunum||{},keys=['sag','sol','ust','alt','on','arka'];return keys.map(k=>{const tx=textureFor(f[k]);return tx?new THREE.MeshStandardMaterial({map:tx,roughness:1}):mat(0x9eaaa9)})};
+  const limbs=[];let head=null;
+  if(kind==='canlilar'){
+   const body=new THREE.Mesh(new THREE.BoxGeometry(.95,.78,1.25),faceMats());body.position.y=1.05;root.add(body);
+   head=new THREE.Group();head.position.set(0,1.42,-.78);root.add(head);const hm=new THREE.Mesh(new THREE.BoxGeometry(.58,.58,.58),faceMats());head.add(hm);
+   for(const [x,z] of [[-.29,-.43],[.29,-.43],[-.29,.43],[.29,.43]]){const pivot=new THREE.Group();pivot.position.set(x,.72,z);const leg=new THREE.Mesh(new THREE.BoxGeometry(.22,.72,.22),mat(0x87918f));leg.position.y=-.36;pivot.add(leg);root.add(pivot);limbs.push(pivot)}
+  }else if(kind==='bloklar'){
+   const geo=new THREE.BoxGeometry(1.5,1.5,1.5),isk=isikSinir(data.isik??ISIK_VARSAYILAN[id]??0);const faces=['yan','yan','ust','alt','on','arka'].map(k=>{const key=data[k]||data.ust||data.on,tx=textureFor(key);return tx?new THREE.MeshStandardMaterial({map:tx,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:isk/15*.9}):mat(0x8c9a86)});root.add(new THREE.Mesh(geo,faces));
+  }else{
+   const tx=textureFor((data.dosya||'').replace(/^.*\//,''));const image=tx&&tx.image;const iw=image&&image.width||1,ih=image&&image.height||1,scale=.95/Math.max(iw,ih),w=iw*scale,h=ih*scale;const m=tx?new THREE.MeshBasicMaterial({map:tx,transparent:true,alphaTest:.01,side:THREE.DoubleSide,depthWrite:false}):mat(0xc0a16d);const item=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);item.position.y=.18;root.add(item);
+  }
+  root.rotation.y=kind==='esyalar'?0:.55;let down=null;
+  renderer.domElement.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId)});
+  renderer.domElement.addEventListener('pointermove',e=>{if(!down)return;root.rotation.y+=(e.clientX-down.x)*.012;root.rotation.x+=(e.clientY-down.y)*.008;down={x:e.clientX,y:e.clientY}});
+  renderer.domElement.addEventListener('pointerup',()=>down=null);renderer.domElement.addEventListener('wheel',e=>{camera.position.z=Math.max(2.5,Math.min(9,camera.position.z+e.deltaY*.006));e.preventDefault()},{passive:false});
+  const anim=data.animasyon||{},walk=anim.yurume||{},amp=Number(walk.genlik??.48),speed=Number(walk.hiz??8);let t=0;const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};resize();
+  preview3d={renderer,host,root,camera,running:true,raf:0};const loop=()=>{if(!preview3d||preview3d.renderer!==renderer)return;preview3d.raf=requestAnimationFrame(loop);if(preview3d.running){t+=.016;limbs.forEach((l,i)=>l.rotation.x=Math.sin(t*speed+(i%2)*Math.PI)*amp);if(head)head.rotation.x=Math.sin(t*2)*Number((anim.kafa||{}).genlik??.08)}renderer.render(scene,camera)};loop();
+  $('previewInfo').textContent=`${data.ad||id} · ${kind==='canlilar'?'Canlı modeli':'3B nesne'}${kind==='bloklar'?` · 💡 Işık: ${isikSinir(data.isik??ISIK_VARSAYILAN[id]??0)}/15`:''} · Fareyle sürükle: döndür / tekerlek: yakınlaştır. Animasyon ayarları: animasyon.yurume.genlik ve animasyon.yurume.hiz.`;
+ }
+ fill();
+}
+function digerCiz(){const p=$('yonetimPanel');const kayitliBoyut=(()=>{try{return localStorage.bjPlatformR||'5'}catch{return '5'}})();
+ p.innerHTML=`<h2>Diğer</h2><div class="formGrid"><div class="alan"><label>Tema</label><select id="temaSec"><option value="dark">Koyu</option><option value="light">Açık</option></select></div><div class="alan"><label>Metin boyutu</label><input id="fontSec" type="number" min="11" max="22" value="14"></div><div class="alan full"><h3 style="margin:0 0 8px">Oyunu aç</h3><div class="alan" style="max-width:220px;margin-bottom:8px"><label>Düzenleme platform yarıçapı (blok)</label><input id="platformBoyut" type="number" min="0" max="128" step="1" value="${esc(kayitliBoyut)}"><p class="ipucu" style="margin:4px 0 0">0 = tek blok · 5 = 11×11</p></div><div class="eylem" style="display:flex;flex-wrap:wrap;gap:8px"><button class="ana" id="oyunBaslat">🎮 Normal oyun</button><button id="oyunDuzenle">🛠 Düzenleme modu</button></div><p class="ipucu">Normal oyun standart dünyayı açar. Düzenleme modu yalnızca bu editör üzerinden başlatılır: Ana Kaya platformu + hiçlik, yaratıcı mod ve ESC menüsünden yapı indirme (G ile oyun modu değişir).</p></div><div class="alan full eyle"><button id="tumZip">Bütün görselleri ZIP indir</button><button id="secZip">Seçili görselleri ZIP indir</button><button id="kokZip">Ana gorseller klasörünü ZIP indir</button><button id="klasorSec">Klasörü Seç</button></div><details class="alan full"><summary>İndirilecek görselleri seç</summary><div id="zipSecim" class="kayitListe"></div></details><p class="ipucu">Çoklu indirmeler ZIP olarak hazırlanır. Klasör seçimi mevcut dosya erişim iznini kullanır.</p></div>`;
+ $('temaSec').onchange=e=>{document.documentElement.style.setProperty('--bg',e.target.value==='light'?'#f1f3f5':'#1b1d20');document.documentElement.style.setProperty('--pn',e.target.value==='light'?'#fff':'#25282c');document.documentElement.style.setProperty('--tx',e.target.value==='light'?'#202124':'#e8eaed')};$('fontSec').onchange=e=>document.body.style.fontSize=Math.max(11,Math.min(22,+e.target.value||14))+'px';
+ $('zipSecim').innerHTML=S.items.map(i=>`<label><input type="checkbox" data-zip-uid="${i.uid}" checked> ${esc(i.ad)} <small>(${esc(i.path)})</small></label>`).join('');$('tumZip').onclick=()=>zipGorseller(S.items);$('secZip').onclick=()=>{const ids=[...$('zipSecim').querySelectorAll('input:checked')].map(x=>+x.dataset.zipUid);zipGorseller(S.items.filter(i=>ids.includes(i.uid)))};$('kokZip').onclick=()=>zipGorseller(S.items);$('klasorSec').onclick=baglan;
+ const platformR=()=>{const n=Math.floor(+$('platformBoyut').value);const r=Number.isFinite(n)?Math.max(0,Math.min(128,n)):5;try{localStorage.bjPlatformR=String(r)}catch(e){}return r};
+ const oyunUrl=(q)=>{const base=location.href.replace(/araclar\/gorsel_duzenleyici\.html.*$/,'index.html');const u=new URL(base,location.href);if(q)Object.entries(q).forEach(([k,v])=>u.searchParams.set(k,v));return u.href};
+ $('oyunBaslat').onclick=()=>window.open(oyunUrl(),'_blank');
+ $('oyunDuzenle').onclick=()=>{const anahtar=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('');try{localStorage.setItem('bj_editor_launch',anahtar)}catch(e){alert('Düzenleme modu için tarayıcı depolama izni gerekli.');return}window.open(oyunUrl({edit:'1',editor_key:anahtar,boyut:String(platformR())}),'_blank')};
+ $('platformBoyut').onchange=()=>platformR();}
+async function zipGorseller(items){const files=[];for(const it of items){files.push({name:it.path,data:new Uint8Array(await blobAl(it.cv).then(b=>b.arrayBuffer()))})}const z=zipHazirla(files);dosyaIndir(new Blob([z],{type:'application/zip'}),'belejcraft_gorseller.zip')}
+
+// ---------------- Komut editörü ----------------
+const KOMUT_VARSAYILAN={
+ tp:{ad:'Işınlan',satir:'/tp',admin_olmayan:true,kod:`const [oyuncu, hedef] = api.args;
+if (!oyuncu) {
+  api.say('Kullanım: /tp [oyuncu|@a|@s|@r] [hedef|@s|@r]');
+} else if (hedef === '@a') {
+  api.say('İkinci parametrede @a kullanılamaz.');
+} else {
+  const kaynaklar = api.resolve(oyuncu);
+  if (!kaynaklar.length) api.say('Oyuncu bulunamadı.');
+  else if (!hedef) {
+    if (oyuncu === '@a') api.say('/tp @a için ikinci hedef gereklidir.');
+    else { const p = api.players[kaynaklar[0]]; api.teleport(api.playerId, p.x, p.y, p.z); api.say(api.player.name + ', ' + p.name + ' yanına ışınlandı.'); }
+  } else {
+    const hedefler = api.resolve(hedef);
+    if (!hedefler.length) api.say('Hedef oyuncu bulunamadı.');
+    else { const p = api.players[hedefler[0]]; kaynaklar.forEach(id => api.teleport(id, p.x, p.y, p.z)); api.say('Işınlama tamamlandı.'); }
+  }
+}`},
+ gamemode:{ad:'Oyun Modu',satir:'/gamemode',admin_olmayan:false,kod:`const mod = (api.args[0] || '').toLowerCase();
+if (['creative','c','yaratici','yaratıcı'].includes(mod)) {
+  api.setGamemode(true);
+  api.say('Oyun modu Yaratıcı oldu.');
+} else if (['survival','s','hayatta'].includes(mod)) {
+  api.setGamemode(false);
+  api.say('Oyun modu Hayatta Kalma oldu.');
+} else api.say('Kullanım: /gamemode creative | survival');`},
+ gm:{ad:'Oyun Modu (kısa)',satir:'/gm',admin_olmayan:false,kod:`const mod = (api.args[0] || '').toLowerCase();
+if (['creative','c','yaratici','yaratıcı'].includes(mod)) { api.setGamemode(true); api.say('Oyun modu Yaratıcı oldu.'); }
+else if (['survival','s','hayatta'].includes(mod)) { api.setGamemode(false); api.say('Oyun modu Hayatta Kalma oldu.'); }
+else api.say('Kullanım: /gm c | /gm s');`}
+};
+let komutSecili=null;
+function komutlarCiz(){
+ const p=$('yonetimPanel');
+ if(!S.cfg.komutlar||typeof S.cfg.komutlar!=='object'){S.cfg.komutlar=JSON.parse(JSON.stringify(KOMUT_VARSAYILAN));kirliYap()}
+ const o=S.cfg.komutlar;const ids=Object.keys(o);if(!komutSecili||!o[komutSecili])komutSecili=ids[0]||null;
+ p.innerHTML=`<h2>Komutlar</h2><p class="ipucu">Oyunda kullanılabilen komutları buradan yönet. Komutlar çok oyunculuda sunucu tarafından çalıştırılır. Sunucuda admin yoksa hiçbir komut çalışmaz; admin bağlandıktan sonra her komutun erişim izni uygulanır.</p><div class="yonetimGovde"><div><div class="eylem"><button class="ana" id="komutYeni">＋ Yeni komut</button></div><div class="kayitListe" id="komutListe">${ids.map(id=>`<button data-cmd="${esc(id)}" class="${id===komutSecili?'on':''}"><span class="ad">${esc(o[id].ad||id)}</span><small>${esc(o[id].satir||o[id].cagirma_satiri||'')}</small></button>`).join('')||'<span class="ipucu">Henüz komut yok.</span>'}</div></div><div id="komutForm">${komutSecili?komutFormHtml(komutSecili,o[komutSecili]):'<p class="ipucu">Düzenlemek için komut seç veya yeni komut oluştur.</p>'}</div></div>`;
+ $('komutYeni').onclick=()=>{let id='komut_'+Date.now();while(o[id])id+='_1';o[id]={ad:'Yeni Komut',satir:'/yeni_komut',admin_olmayan:false,kod:"api.say('Yeni komut çalıştı.');"};komutSecili=id;kirliYap();komutlarCiz()};
+ p.querySelectorAll('[data-cmd]').forEach(b=>b.onclick=()=>{komutSecili=b.dataset.cmd;komutlarCiz()});
+ const f=$('komutForm');if(!komutSecili)return;const r=o[komutSecili];
+ const oku=()=>{r.ad=f.querySelector('#komutAd').value.trim();r.satir=f.querySelector('#komutSatir').value.trim();r.admin_olmayan=f.querySelector('#komutHerkes').checked;r.kod=f.querySelector('#komutKod').value;kirliYap();const b=p.querySelector(`[data-cmd="${CSS.escape(komutSecili)}"]`);if(b){b.querySelector('.ad').textContent=r.ad||komutSecili;b.querySelector('small').textContent=r.satir}};
+ ['#komutAd','#komutSatir','#komutHerkes','#komutKod'].forEach(sel=>f.querySelector(sel).addEventListener('input',oku));
+ f.querySelector('#komutJsYukle').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;if(!file.name.toLowerCase().endsWith('.js')){durum('Yalnızca .js dosyası yüklenebilir.','hata');return}f.querySelector('#komutKod').value=await file.text();oku();durum(file.name+' kodu komuta aktarıldı. Kalıcı olması için Kaydet.','ok')};
+ f.querySelector('#komutJsIndir').onclick=()=>{oku();const blob=new Blob([r.kod+'\n'],{type:'text/javascript'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(slug(r.satir.replace(/^\//,''))||'komut')+'.js';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+ f.querySelector('#komutSil').onclick=()=>{if(confirm('Bu komut silinsin mi?')){delete o[komutSecili];komutSecili=null;kirliYap();komutlarCiz()}};
+}
+function komutFormHtml(id,r){return `<div class="formGrid">
+ <div class="alan full"><label>Komudun İsmi <span class="uyari"># zorunlu</span></label><input id="komutAd" type="text" value="${esc(r.ad||'')}"></div>
+ <div class="alan full"><label>Komudu Çağırma Satırı <span class="uyari"># zorunlu (ör. /tp)</span></label><input id="komutSatir" type="text" value="${esc(r.satir||r.cagirma_satiri||'')}"></div>
+ <div class="alan full"><label>Komudun Çalıştıracağı Kod (JavaScript)</label><textarea id="komutKod" spellcheck="false" style="width:100%;min-height:300px;background:#11151a;color:#d9f3df;border:1px solid var(--ln);border-radius:6px;padding:10px;font:12px/1.5 Consolas,monospace;tab-size:2">${esc(r.kod||'')}</textarea><p class="ipucu">Kod, sunucuda sınırlı bir API ile çalışır: <code>api.args</code>, <code>api.player</code>, <code>api.players</code>, <code>api.say(mesaj)</code>, <code>api.resolve(oyuncu)</code>, <code>api.teleport(id,x,y,z)</code>, <code>api.setGamemode(true/false)</code>. Node.js dosyası olarak .js biçiminde içe/dışa aktarılabilir.</p></div>
+ <div class="alan full"><label><input id="komutHerkes" type="checkbox" ${r.admin_olmayan?'checked':''}> Admin olmayan oyuncular da kullanabilir</label><p class="ipucu">Bu izin yalnızca sunucuda doğrulanmış admin çevrimiçiyken geçerlidir. Sunucuda admin yoksa komutlar tamamen kapalıdır.</p></div>
+ <div class="alan full eyle"><label>JavaScript dosyası (.js)</label><input id="komutJsYukle" type="file" accept=".js,text/javascript"><button id="komutJsIndir" type="button">.js dosyasını indir</button><button id="komutSil" type="button" class="tehlike">Komutu sil</button></div>
+ </div>`}
+
+// ---------------- Galeri ----------------
+function sekmeCiz(){
+  const a=[['hepsi','Hepsi'],...Object.entries(GRUPLAR).map(([k,v])=>[k,v.etiket])];
+  $('sekmeler').innerHTML=a.map(([k,e])=>`<button data-f="${k}" class="${S.filtre===k?'on':''}">${e}</button>`).join('');
+}
+function kucukCiz(it,c){const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.clearRect(0,0,32,32);g.drawImage(it.cv,0,0,32,32)}
+function listeCiz(){
+  sekmeCiz();const L=$('liste');L.innerHTML='';
+  for(const it of S.items){
+    if(S.filtre!=='hepsi'&&it.grp!==S.filtre)continue;
+    const d=document.createElement('div');d.className='k'+(S.sel===it?' on':'')+(it.eksik?' eksik':'')+(it.yeni?' yeni':'');d.dataset.uid=it.uid;
+    d.title=`${GRUPLAR[it.grp].etiket}: ${it.ad}\n${it.path}${it.eksik?'\n(dosya bulunamadı)':''}`;
+    const c=document.createElement('canvas');c.width=c.height=32;kucukCiz(it,c);
+    const s=document.createElement('span');s.textContent=it.ad;
+    d.append(c,s);d.onclick=()=>sec(it);L.appendChild(d);it.thumb=c;it.kart=d;
+  }
+}
+function kartYenile(it){if(it.thumb)kucukCiz(it,it.thumb);if(it.kart){it.kart.classList.toggle('yeni',it.yeni);it.kart.classList.toggle('eksik',it.eksik);const s=it.kart.querySelector('span');if(s)s.textContent=it.ad}}
+
+// ---------------- Seçim / panel ----------------
+function sec(it){
+  if(S.sel!==it)gorSifirla();
+  S.sel=it;
+  document.querySelectorAll('.k').forEach(k=>k.classList.toggle('on',it&&+k.dataset.uid===it.uid));
+  $('bos').hidden=!!it;$('dosyaKutu').hidden=!it;$('bek').hidden=!it;
+  panelYenile();ozellikPanel(it);ciz();
+}
+function panelYenile(){
+  const it=S.sel;boyutCiz();gecmisDugme();ozellikPanel(it);
+  if(!it){$('bilgi').textContent='';return}
+  $('gAd').value=it.ad;$('adSat').hidden=it.grp==='dokular';
+  $('gDosya').value=it.path.split('/').pop();
+  $('yolBilgi').innerHTML=`<span class="kod">gorseller/${esc(it.path)}</span><br>JSON anahtarı: <span class="kod">${esc(GRUPLAR[it.grp]?it.grp:'')}.${esc(it.key)}</span> (değiştirilemez; oyun/kod bununla çağırır)`;
+  $('bilgi').textContent=`${GRUPLAR[it.grp].etiket} · ${it.ad} · ${it.cv.width}×${it.cv.height}`;
+  bekCiz();paletCiz();
+}
+function boyutCiz(){
+  const it=S.sel,w=it?it.cv.width:0,h=it?it.cv.height:0;
+  $('boyutlar').innerHTML=BOYUTLAR.map(b=>`<button data-b="${b}" class="${w===b&&h===b?'on':''}" ${it?'':'disabled'}>${b}×${b}</button>`).join('');
+}
+function bekCiz(){
+  const it=S.sel;if(!it)return;const exp=beklenenBoyut(it.grp,it.key),w=it.cv.width,h=it.cv.height,L=[];
+  const uy=it.grp==='dokular'?(w!==h||w>1024):(w!==exp||h!==exp);
+  let bas='';
+  if(it.grp==='dokular'){
+    const kul=[];for(const[id,b]of Object.entries(S.cfg.bloklar||{})){const y=['yan','ust','alt','on'].filter(f=>b[f]===it.key).map(f=>({yan:'yan',ust:'üst',alt:'alt',on:'ön'}[f]));if(y.length)kul.push(`<li><b>${esc(b.ad||id)}</b> (blok ${esc(id)}): ${y.join(', ')}</li>`)}
+    bas=`<b>Oyun bunu nasıl bekliyor?</b><div>Blok dokusu. 16×16 ve altı dokular eskisi gibi ${exp}×${exp} hücreye oturur. 16'dan büyük (en çok 1024) dokular <span class="kod">gorseller.json</span> içine <span class="kod">piksel</span> olarak yazılır ve oyunda kendi çözünürlüğünde çizilir; tam saydam pikseller boşluk olur (yaprak/cam gibi).</div>
+      <div style="margin-top:6px">Kullanan bloklar:</div>${kul.length?`<ul>${kul.join('')}</ul>`:`<ul><li class="uy">Hiçbir blok kullanmıyor. <span class="kod">gorseller.json → bloklar</span> içinde bir bloğun yan/ust/alt alanına <span class="kod">${esc(it.key)}</span> yazılırsa görünür.</li></ul>`}`;
+  }else if(it.grp==='esyalar'){
+    bas=`<b>Oyun bunu nasıl bekliyor?</b><div>Eşya simgesi. Oyun kodu <span class="kod">sprite(${esc(it.key)})</span> ile bu kimliği çağırır; envanter, hotbar ve elde 2D çizilir. Kare ve saydam arkaplanlı olmalı (<b>${exp}×${exp}</b> önerilir).</div>
+      <div class="uy" style="margin-top:6px">Yeni kimlik eklediysen adı ve davranışı için <span class="kod">js/main.js</span> içinde de tanım gerekir.</div>`;
+  }else if(it.grp==='moblar'){
+    bas=`<b>Oyun bunu nasıl bekliyor?</b><div>Entity (mob) dokusu. Kod bunu <span class="kod">'${esc(it.key)}'</span> anahtarıyla okur (mob modeline kaplanır). <b>${exp}×${exp}</b> beklenir. Dosya adı serbest, anahtar sabit.</div>
+      <div class="uy" style="margin-top:6px">Yeni entity anahtarı mob modelinde (<span class="kod">js/mobview.js</span>) kullanılmadıkça oyunda görünmez.</div>`;
+  }else if(it.grp==='arayuz'){
+    bas=`<b>Oyun bunu nasıl bekliyor?</b><div>Arayüz görseli (<span class="kod">${esc(it.key)}</span>). <b>${exp}×${exp}</b> beklenir. Can kalbinin yarım/boş hali oyunda bu görsel karartılarak üretilir.</div>`;
+  }else if(it.grp==='efektler'){
+    bas=`<b>Oyun bunu nasıl bekliyor?</b><div>Efekt dokusu (<span class="kod">${esc(it.key)}</span>): ${it.key==='kritik'?'kritik vuruşta hedeften saçılan parçacık':'blok kırılırken küpün üstüne bindirilir'}. <b>${exp}×${exp}</b> beklenir.</div>`;
+  }else{
+    bas=`<b>Oyun bunu nasıl bekliyor?</b><div>Oyuncu görseli (<span class="kod">${esc(it.key)}</span>): oyuncuların yüzüne kaplanır. <b>${exp}×${exp}</b> beklenir.</div>`;
+  }
+  bas+=`<div style="margin-top:8px">Şu anki boyut: <b>${w}×${h}</b>${uy?(it.grp==='dokular'?` <span class="uy">— blok dokusu kare olmalı (en çok 1024×1024)</span>`:` <span class="uy">— beklenenden farklı; oyun ölçekler</span>`):' ✔'}</div>`;
+  if(uy&&it.grp!=='dokular'&&BOYUTLAR.includes(exp))bas+=`<div style="margin-top:6px"><button id="bBeklenen">${exp}×${exp} yap</button></div>`;
+  bas+=`<div style="margin-top:6px;color:var(--sb)">Dosya silinirse ya da bulunamazsa oyunda mor-siyah "eksik doku" görünür.</div>`;
+  $('bek').innerHTML=bas;
+  const b=$('bBeklenen');if(b)b.onclick=()=>boyutDegis(exp);
+}
+
+// ---------------- Çizim ----------------
+const ed=$('ed'),eg=ed.getContext('2d');
+function gorSinirla(){const m=512*GOR.z;GOR.x=Math.min(0,Math.max(512-m,GOR.x));GOR.y=Math.min(0,Math.max(512-m,GOR.y))}
+function imlec(){ed.classList.toggle('el',S.arac==='el'||!!S.bosluk);ed.classList.toggle('tut',!!gezme)}
+function yakinlastir(nz,mx=256,my=256){nz=Math.max(1,Math.min(64,nz));const k=nz/GOR.z;GOR.x=mx-(mx-GOR.x)*k;GOR.y=my-(my-GOR.y)*k;GOR.z=nz;gorSinirla();ciz()}
+function gorSifirla(){GOR.z=1;GOR.x=0;GOR.y=0}
+function ciz(){
+  eg.imageSmoothingEnabled=false;eg.clearRect(0,0,512,512);const it=S.sel;
+  const zt=$('yakinT');if(zt)zt.textContent=Math.round(GOR.z*100)+'%';
+  if(!it)return;
+  const m=512*GOR.z;
+  eg.drawImage(it.cv,GOR.x,GOR.y,m,m);
+  const w=it.cv.width,h=it.cv.height,cw=m/w,ch=m/h;
+  if(S.izgara&&Math.min(cw,ch)>=8){eg.strokeStyle='rgba(0,0,0,.28)';eg.lineWidth=1;eg.beginPath();
+    for(let i=1;i<w;i++){const p=Math.round(GOR.x+i*cw)+.5;if(p<0||p>512)continue;eg.moveTo(p,0);eg.lineTo(p,512)}
+    for(let i=1;i<h;i++){const p=Math.round(GOR.y+i*ch)+.5;if(p<0||p>512)continue;eg.moveTo(0,p);eg.lineTo(512,p)}
+    eg.stroke()}
+}
+const cg=it=>it.cv.getContext('2d',{willReadFrequently:true});
+const nokta=e=>{const r=ed.getBoundingClientRect(),it=S.sel,m=512*GOR.z,mx=(e.clientX-r.left)/r.width*512,my=(e.clientY-r.top)/r.height*512;
+  return[Math.max(0,Math.min(it.cv.width-1,Math.floor((mx-GOR.x)/m*it.cv.width))),Math.max(0,Math.min(it.cv.height-1,Math.floor((my-GOR.y)/m*it.cv.height)))]};
+function pikselYaz(it,x,y,rgba){const g=cg(it),d=g.createImageData(1,1);d.data.set(rgba);g.putImageData(d,x,y)}
+function pikselOku(it,x,y){return Array.from(cg(it).getImageData(x,y,1,1).data)}
+function cizgi(a,b,f){let[x0,y0]=a;const[x1,y1]=b,dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let e=dx+dy;
+  for(;;){f(x0,y0);if(x0===x1&&y0===y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx}if(e2<=dx){e+=dx;y0+=sy}}}
+function kova(it,x,y,yeni){
+  const g=cg(it),w=it.cv.width,h=it.cv.height,im=g.getImageData(0,0,w,h),d=im.data,i0=(y*w+x)*4,h0=[d[i0],d[i0+1],d[i0+2],d[i0+3]];
+  if(h0.every((v,i)=>v===yeni[i]))return false;
+  const ayni=i=>d[i]===h0[0]&&d[i+1]===h0[1]&&d[i+2]===h0[2]&&d[i+3]===h0[3],st=new Int32Array(w*h),ziy=new Uint8Array(w*h);let sp=0;st[sp++]=y*w+x;ziy[y*w+x]=1;
+  while(sp){const q=st[--sp],px=q%w,py=(q-px)/w;d.set(yeni,q*4);
+    if(px+1<w&&!ziy[q+1]&&ayni((q+1)*4)){ziy[q+1]=1;st[sp++]=q+1}if(px>0&&!ziy[q-1]&&ayni((q-1)*4)){ziy[q-1]=1;st[sp++]=q-1}
+    if(py+1<h&&!ziy[q+w]&&ayni((q+w)*4)){ziy[q+w]=1;st[sp++]=q+w}if(py>0&&!ziy[q-w]&&ayni((q-w)*4)){ziy[q-w]=1;st[sp++]=q-w}}
+  g.putImageData(im,0,0);return true;
+}
+let cizim=null;
+const aktifRenk=()=>[...S.renk,S.alfa];
+ed.addEventListener('contextmenu',e=>e.preventDefault());
+ed.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault()});
+ed.addEventListener('auxclick',e=>e.preventDefault());
+ed.addEventListener('wheel',e=>{
+  e.preventDefault();if(!S.sel)return;
+  const r=ed.getBoundingClientRect(),dy=e.deltaMode===1?e.deltaY*33:e.deltaY;
+  yakinlastir(GOR.z*Math.exp(-dy*0.0018),(e.clientX-r.left)/r.width*512,(e.clientY-r.top)/r.height*512);
+},{passive:false});
+ed.addEventListener('pointerdown',e=>{
+  const it=S.sel;if(!it)return;e.preventDefault();ed.setPointerCapture(e.pointerId);
+  if(e.button===1||(e.button===0&&(S.arac==='el'||S.bosluk))){gezme={cx:e.clientX,cy:e.clientY,x:GOR.x,y:GOR.y};imlec();return}
+  const p=nokta(e),silgi=e.button===2||S.arac==='silgi';
+  if(S.arac==='damla'&&e.button!==2){const c=pikselOku(it,p[0],p[1]);renkAyarla(c.slice(0,3),c[3]);return}
+  if(S.arac==='kova'&&e.button!==2){if(kova(it,p[0],p[1],aktifRenk())){renkSonaEkle();bitir(it)}return}
+  cizim={son:p,silgi,degisti:false};
+  if(!silgi)renkSonaEkle();
+  nokta1(it,p,silgi);ciz();
+});
+function nokta1(it,p,silgi){if(S.arac==='olas'&&!silgi&&Math.random()*100>Math.max(0,Math.min(100,+$('boyamaSans').value||0)))return;pikselYaz(it,p[0],p[1],silgi?[0,0,0,0]:aktifRenk());cizim.degisti=true}
+ed.addEventListener('pointermove',e=>{
+  const it=S.sel;if(!it)return;
+  if(gezme){const r=ed.getBoundingClientRect(),k=512/r.width;GOR.x=gezme.x+(e.clientX-gezme.cx)*k;GOR.y=gezme.y+(e.clientY-gezme.cy)*k;gorSinirla();ciz();return}const p=nokta(e);$('bilgi').textContent=`${GRUPLAR[it.grp].etiket} · ${it.ad} · ${it.cv.width}×${it.cv.height} · x:${p[0]} y:${p[1]}`;
+  if(!cizim)return;
+  cizgi(cizim.son,p,(x,y)=>{if(S.arac==='olas'&&!cizim.silgi&&Math.random()*100>Math.max(0,Math.min(100,+$('boyamaSans').value||0)))return;pikselYaz(it,x,y,cizim.silgi?[0,0,0,0]:aktifRenk());cizim.degisti=true});cizim.son=p;ciz();
+});
+const dur=e=>{if(gezme){gezme=null;imlec();return}if(!cizim)return;const it=S.sel,d=cizim.degisti;cizim=null;if(it&&d)bitir(it)};
+ed.addEventListener('pointerup',dur);ed.addEventListener('pointercancel',dur);
+
+// ---------------- Geçmiş (geri / ileri) ----------------
+function bitir(it){
+  const g=cg(it);it.hist.length=it.hi+1;it.hist.push(g.getImageData(0,0,it.cv.width,it.cv.height));
+  const kap=Math.max(8,Math.min(150,Math.floor(96e6/(it.cv.width*it.cv.height*4))));while(it.hist.length>kap)it.hist.shift();it.hi=it.hist.length-1;
+  it.degisti=true;kirliYap();kartYenile(it);ciz();gecmisDugme();paletCiz();boyutCiz();bekCiz();
+}
+function gecmisUygula(it){
+  const s=it.hist[it.hi];it.cv.width=s.width;it.cv.height=s.height;cg(it).putImageData(s,0,0);
+  it.degisti=true;kirliYap();kartYenile(it);ciz();gecmisDugme();paletCiz();boyutCiz();bekCiz();
+  $('bilgi').textContent=`${GRUPLAR[it.grp].etiket} · ${it.ad} · ${it.cv.width}×${it.cv.height}`;
+}
+function geriAl(){const it=S.sel;if(it&&it.hi>0){it.hi--;gecmisUygula(it)}}
+function ileriAl(){const it=S.sel;if(it&&it.hi<it.hist.length-1){it.hi++;gecmisUygula(it)}}
+function gecmisDugme(){const it=S.sel;$('bGeri').disabled=!it||it.hi<=0;$('bIleri').disabled=!it||it.hi>=it.hist.length-1}
+$('bGeri').onclick=geriAl;$('bIleri').onclick=ileriAl;
+
+function boyutDegis(n){
+  const it=S.sel;if(!it||(it.cv.width===n&&it.cv.height===n))return;
+  const k=document.createElement('canvas');k.width=k.height=n;const g=k.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(it.cv,0,0,n,n);
+  it.cv.width=n;it.cv.height=n;cg(it).drawImage(k,0,0);bitir(it);
+}
+$('boyutlar').onclick=e=>{const b=e.target.closest('button[data-b]');if(b)boyutDegis(+b.dataset.b)};
+
+// ---------------- Renk ----------------
+const hex2=n=>n.toString(16).padStart(2,'0');
+const rgbHex=c=>'#'+c.map(hex2).join('');
+function renkAyarla(rgb,a){
+  S.renk=rgb.slice(0,3);S.alfa=a==null?255:a;
+  $('renk').value=rgbHex(S.renk);$('hex').value=rgbHex(S.renk)+(S.alfa<255?hex2(S.alfa):'');
+  $('alfa').value=Math.round(S.alfa/255*100);$('alfaT').textContent=Math.round(S.alfa/255*100)+'%';
+}
+$('renk').addEventListener('input',e=>{const v=e.target.value;renkAyarla([1,3,5].map(i=>parseInt(v.slice(i,i+2),16)),S.alfa)});
+$('hex').addEventListener('change',e=>{
+  let v=e.target.value.trim().replace(/^#/,'');if(v.length===3)v=v.split('').map(c=>c+c).join('');
+  if(/^[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v)){renkAyarla([0,2,4].map(i=>parseInt(v.slice(i,i+2),16)),v.length===8?parseInt(v.slice(6,8),16):S.alfa)}else renkAyarla(S.renk,S.alfa)});
+$('alfa').addEventListener('input',e=>{S.alfa=Math.round(+e.target.value/100*255);$('alfaT').textContent=e.target.value+'%';$('hex').value=rgbHex(S.renk)+(S.alfa<255?hex2(S.alfa):'')});
+function paletHtml(list){return list.map(c=>`<i data-c="${c.join(',')}" title="${rgbHex(c.slice(0,3))}${c[3]<255?' · alfa '+Math.round(c[3]/255*100)+'%':''}" style="--c:rgba(${c[0]},${c[1]},${c[2]},${c[3]/255})"></i>`).join('')}
+function renkSonaEkle(){const c=aktifRenk(),k=c.join(',');S.son=S.son.filter(x=>x.join(',')!==k);S.son.unshift(c);S.son.length=Math.min(S.son.length,14);sonCiz()}
+function sonCiz(){$('son').innerHTML=paletHtml(S.son)}
+function paletCiz(){
+  const it=S.sel;if(!it){$('gpal').innerHTML='';return}
+  const d=cg(it).getImageData(0,0,it.cv.width,it.cv.height).data,m=new Map();
+  for(let i=0;i<d.length&&m.size<40;i+=4){if(d[i+3]===0)continue;const k=d[i]+','+d[i+1]+','+d[i+2]+','+d[i+3];m.set(k,(m.get(k)||0)+1)}
+  $('gpal').innerHTML=paletHtml([...m.entries()].sort((a,b)=>b[1]-a[1]).slice(0,32).map(([k])=>k.split(',').map(Number)));
+}
+document.addEventListener('click',e=>{const i=e.target.closest('.pal i');if(i){const c=i.dataset.c.split(',').map(Number);renkAyarla(c.slice(0,3),c[3])}});
+
+// ---------------- Araçlar ----------------
+function aracSec(a){S.arac=a;imlec();document.querySelectorAll('#arac [data-arac]').forEach(b=>b.classList.toggle('on',b.dataset.arac===a))}
+$('arac').addEventListener('click',e=>{const b=e.target.closest('[data-arac]');if(b)aracSec(b.dataset.arac)});
+$('izgara').onchange=e=>{S.izgara=e.target.checked;ciz()};
+$('bYakinArti').onclick=()=>yakinlastir(GOR.z*1.5);
+$('bYakinEksi').onclick=()=>yakinlastir(GOR.z/1.5);
+$('bYakinSifirla').onclick=()=>{gorSifirla();ciz()};
+window.addEventListener('blur',()=>{if(S.bosluk){S.bosluk=false;imlec()}});
+document.addEventListener('keyup',e=>{if(e.key===' '&&S.bosluk){S.bosluk=false;imlec()}});
+// Tüm piksellere olasılıkla boya
+$('bOlasTum').onclick=()=>{
+  const it=S.sel;if(!it){durum('Önce bir görsel seç.','hata');return}
+  const sans=Math.max(0,Math.min(100,+$('boyamaSans').value||0)),g=cg(it),w=it.cv.width,h=it.cv.height,im=g.getImageData(0,0,w,h),d=im.data,c=aktifRenk();let n=0;
+  for(let i=0;i<d.length;i+=4){if(Math.random()*100<sans){d[i]=c[0];d[i+1]=c[1];d[i+2]=c[2];d[i+3]=c[3];n++}}
+  if(!n){durum(`Hiç piksel boyanmadı (şans %${sans}).`,'');return}
+  g.putImageData(im,0,0);renkSonaEkle();bitir(it);
+  durum(`${w*h} pikselin ${n} tanesi (%${(n/(w*h)*100).toFixed(1)}) ${rgbHex(c.slice(0,3))} ile boyandı.`,'ok');
+};
+document.addEventListener('keydown',e=>{
+  const yaz=/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName);
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();kaydet();return}
+  if(yaz)return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?ileriAl():geriAl();return}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();ileriAl();return}
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const k=e.key.toLowerCase();if(k==='b')aracSec('kalem');else if(k==='e')aracSec('silgi');else if(k==='g')aracSec('kova');else if(k==='i')aracSec('damla');else if(k==='h')aracSec('el');
+  else if(k==='+'||k==='=')yakinlastir(GOR.z*1.5);else if(k==='-')yakinlastir(GOR.z/1.5);else if(k==='0'){gorSifirla();ciz()}
+  else if(k===' '){e.preventDefault();const a=document.activeElement;if(a&&a.tagName==='BUTTON')a.blur();if(!S.bosluk){S.bosluk=true;imlec()}}
+  else if(e.key==='Delete')$('bSil').click();
+});
+$('sekmeler').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(b){S.filtre=b.dataset.f;listeCiz()}});
+
+// ---------------- Oyun nesnesi özellikleri ----------------
+function nesneBlok(it){return Object.entries(S.cfg.bloklar||{}).find(([,b])=>['yan','ust','alt','on'].some(f=>b[f]===it.key))||null}
+function ozellikPanel(it){const p=$("oyunOzellikleri");if(!it){p.hidden=true;return}p.hidden=false;
+  const b=it.grp==='dokular'?nesneBlok(it):null;
+  const data=b?b[1]:(it.orig||{});$('nesneTurBilgi').textContent=it.grp==='dokular'?(b?`Blok #${b[0]} · ${data.ad||it.ad}`:'Bu doku henüz bir blok kaydına bağlı değil. Yeni görsel oluştururken blok kaydı seçebilirsin.') : it.grp==='esyalar'?'Item özellikleri':it.grp==='moblar'?'Canlı / entity özellikleri':'Bu görsel türü için ek oyun özelliği yok.';
+  const enabled=it.grp==='dokular'?!!b:it.grp==='esyalar'||it.grp==='moblar';
+  ['ozHard','ozDrop','ozHp','ozSpeed','ozStack','ozRecipe','ozCount','bOzKaydet'].forEach(id=>$(id).disabled=!enabled);$('ozIsik').disabled=!b;
+  $('ozHard').value=data.kirilma_suresi??1;$('ozDrop').value=data.dusur??0;$('ozHp').value=data.can??10;$('ozSpeed').value=data.hiz??1;$('ozStack').value=data.yigin??64;
+  $('ozRecipe').value=data.tarif||'';$('ozCount').value=data.tarif_miktar??1;$('ozIsik').value=b?isikSinir(data.isik??ISIK_VARSAYILAN[b[0]]??0):0;tarifGridCiz(enabled);
+}
+$('bOzKaydet').onclick=()=>{const it=S.sel;if(!it)return;let target=null;
+  if(it.grp==='dokular'){const x=nesneBlok(it);if(!x){durum('Önce bu doku için yeni bir blok kaydı oluştur.','hata');return}target=x[1]}
+  else if(it.grp==='esyalar'){S.cfg.esyalar=S.cfg.esyalar||{};it.orig=S.cfg.esyalar[it.key]||(S.cfg.esyalar[it.key]=it.orig||{ad:it.ad,dosya:it.path});target=it.orig}
+  else if(it.grp==='moblar'){it.orig=it.orig||{};target=it.orig}
+  else return;
+  target.kirilma_suresi=Math.max(.05,+$('ozHard').value||1);target.dusur=Math.max(0,Math.min(254,+$('ozDrop').value||0));target.can=Math.max(1,+$('ozHp').value||10);target.hiz=Math.max(0,+$('ozSpeed').value||0);target.yigin=Math.max(1,Math.min(64,+$('ozStack').value||64));
+  if(it.grp==='dokular')target.isik=isikSinir($('ozIsik').value);
+  const recipe=$('ozRecipe').value.trim();if(recipe){const rows=recipe.split('/').map(r=>r.split(',').map(v=>Number(v.trim())));if(rows.length>3||rows.some(r=>r.length>3||r.some(v=>!Number.isInteger(v)||v<0||v>254))){durum('Tarif biçimi geçersiz. Örnek: 7,7,0/7,7,0/0,0,0','hata');return}target.tarif=recipe;target.tarif_miktar=Math.max(1,Math.min(64,+$('ozCount').value||1))}else{delete target.tarif;delete target.tarif_miktar}
+  kirliYap();durum('Oyun özellikleri güncellendi. Kalıcı olması için Kaydet düğmesine bas.','ok');
+};
+
+// ---------------- Dosya adı / ad / sil / indir ----------------
+function dosyaAdiTemiz(s){s=String(s).trim().replace(/\.png$/i,'').replace(/[\\/:*?"<>|]+/g,'_').replace(/\s+/g,'_').replace(/^\.+/,'');return s?s+'.png':''}
+function yolKullanimda(p,haric){return S.items.some(i=>i!==haric&&i.path.toLowerCase()===p.toLowerCase())}
+function adDegis(){
+  const it=S.sel;if(!it)return;const n=dosyaAdiTemiz($('gDosya').value);
+  if(!n){durum('Geçerli bir dosya adı yaz.','hata');return}
+  const klasor=it.path.includes('/')?it.path.slice(0,it.path.lastIndexOf('/')+1):'',yeni=klasor+n;
+  if(yeni===it.path){$('gDosya').value=n;return}
+  if(yolKullanimda(yeni,it)){durum('Bu dosya adı zaten kullanılıyor.','hata');return}
+  it.path=yeni;$('gDosya').value=n;kirliYap();panelYenile();durum(`Dosya adı "${n}" olarak değişti (Kaydet'e basınca diskte de değişir).`,'ok');
+}
+$('bAdDegis').onclick=adDegis;$('gDosya').addEventListener('keydown',e=>{if(e.key==='Enter')adDegis()});
+$('gAd').addEventListener('input',e=>{const it=S.sel;if(!it)return;it.ad=e.target.value||it.key;if(it.grp==='esyalar'&&it.orig)it.orig.ad=it.ad;kirliYap();kartYenile(it)});
+
+function dosyaIndir(blob,ad){
+  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=ad;a.click();setTimeout(()=>URL.revokeObjectURL(u),2500);
+}
+function zipCRC32(data){
+  let c=0xffffffff;for(const b of data){c^=b;for(let k=0;k<8;k++)c=(c>>>1)^((c&1)?0xedb88320:0)}
+  return(c^0xffffffff)>>>0;
+}
+function zipHazirla(files){
+  const enc=new TextEncoder(),locals=[],centrals=[];let offset=0;
+  for(const f of files){
+    const name=enc.encode(f.name),data=f.data instanceof Uint8Array?f.data:new Uint8Array(f.data),crc=zipCRC32(data);
+    const lh=new Uint8Array(30+name.length),lv=new DataView(lh.buffer);
+    lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint16(6,0x0800,true);
+    lv.setUint32(14,crc,true);lv.setUint32(18,data.length,true);lv.setUint32(22,data.length,true);
+    lv.setUint16(26,name.length,true);lh.set(name,30);locals.push(lh,data);
+    const ch=new Uint8Array(46+name.length),cv=new DataView(ch.buffer);
+    cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0x0800,true);
+    cv.setUint32(16,crc,true);cv.setUint32(20,data.length,true);cv.setUint32(24,data.length,true);
+    cv.setUint16(28,name.length,true);cv.setUint32(42,offset,true);ch.set(name,46);centrals.push(ch);
+    offset+=lh.length+data.length;
+  }
+  const centralSize=centrals.reduce((n,x)=>n+x.length,0),end=new Uint8Array(22),v=new DataView(end.buffer);
+  v.setUint32(0,0x06054b50,true);v.setUint16(8,files.length,true);v.setUint16(10,files.length,true);
+  v.setUint32(12,centralSize,true);v.setUint32(16,offset,true);
+  return new Blob([...locals,...centrals,end],{type:'application/zip'});
+}
+$('bIndir').onclick=async()=>{
+  const it=S.sel;if(!it)return;
+  const bicim=$('indirmeBicimi').value,ad=slug(it.ad)||'gorsel';
+  const mime=bicim==='jpeg'?'image/jpeg':'image/png',uz=bicim==='jpeg'?'jpg':'png';
+  if(bicim!=='zip'){
+    const cfg=cfgUret(),meta=(cfg.gorsel_meta||[]).find(x=>x.grup===it.grp&&String(x.anahtar)===String(it.key));
+    const json={...cfg,secili_gorsel:meta};
+    it.cv.toBlob(b=>{if(b)dosyaIndir(b,ad+'.'+uz)},mime,bicim==='jpeg'?.92:undefined);
+    dosyaIndir(new Blob([JSON.stringify(json,null,2)+'\n'],{type:'application/json'}),'gorseller.json');
+    durum(`${uz.toUpperCase()} görseli ve gorseller.json indirildi.`,'ok');return;
+  }
+  try{
+    const cfg=cfgUret(),meta=(cfg.gorsel_meta||[]).find(x=>x.grup===it.grp&&String(x.anahtar)===String(it.key));
+    const json={...cfg,secili_gorsel:meta};
+    const pngBlob=await new Promise(r=>it.cv.toBlob(r,'image/png'));
+    const pngBytes=new Uint8Array(await pngBlob.arrayBuffer());
+    const pngMap={};for(const x of S.items){const b=await new Promise(r=>x.cv.toBlob(r,'image/png'));if(b){const dataUrl=await new Promise((resolve,reject)=>{const fr=new FileReader();fr.onload=()=>resolve(fr.result);fr.onerror=reject;fr.readAsDataURL(b)});pngMap[x.path]=dataUrl}}
+    const js='// BeleJCraft görsel paketi\nwindow.GORSEL_PAKET='+JSON.stringify({json:cfg,png:pngMap})+';\n';
+    const files=[];
+    for(const x of S.items){
+      const b=await new Promise(r=>x.cv.toBlob(r,'image/png'));if(b)files.push({name:x.path,data:new Uint8Array(await b.arrayBuffer())});
+    }
+    files.push(
+      {name:'gorseller.json',data:encUtf8(JSON.stringify(json,null,2)+'\n')},
+      {name:'gorseller.js',data:encUtf8(js)}
+    );
+    dosyaIndir(zipHazirla(files),ad+'.zip');
+    durum('ZIP paketi hazırlandı: görsel + gorseller.json + gorseller.js.','ok');
+  }catch(err){console.error(err);durum('ZIP oluşturulamadı: '+err.message,'hata')}
+};
+function encUtf8(s){return new TextEncoder().encode(s)}
+
+$('bSil').onclick=()=>{
+  const it=S.sel;if(!it)return;let m=`"${it.ad}" (${it.path}) silinsin mi?\nKaydedince dosya diskten de silinir ve gorseller.json'dan çıkarılır.`;
+  if(it.grp==='dokular'){const k=Object.entries(S.cfg.bloklar||{}).filter(([,b])=>['yan','ust','alt','on'].some(f=>b[f]===it.key)).map(([id,b])=>b.ad||id);if(k.length)m+=`\n\nDİKKAT: Şu bloklar bu dokuyu kullanıyor ve mor-siyah görünecek: ${k.join(', ')}`}
+  if(!confirm(m))return;
+  const i=S.items.indexOf(it);S.items.splice(i,1);
+  if(it.ilkYol&&!it.eksik)S.silinen.push(it.ilkYol);
+  if(it.grp==='esyalar'&&S.cfg.esyalar&&S.cfg.esyalar[it.key]){delete S.cfg.esyalar[it.key];if(typeof EsyaLib!=='undefined')EsyaLib.clean(S.cfg)} // eşya kaydı ve ona bağlı sıvı eşleşmeleri de kalkar
+  kirliYap();listeCiz();sec(S.items[Math.min(i,S.items.length-1)]||null);durum(`"${it.ad}" silindi (Kaydet'e basınca diskten kalkar).`,'ok');
+};
+
+// ---------------- + Yeni görsel ----------------
+const TURLER={blok:{grp:'dokular',baslik:'Yeni blok görseli',ad:'Blok adı'},entity:{grp:'moblar',baslik:'Yeni entity görseli',ad:'Entity adı'},esya:{grp:'esyalar',baslik:'Yeni item (eşya) görseli',ad:'Eşya adı'}};
+
+let yeniTur=null;
+
+// ---------------- Bilgisayardan görsel ekleme ----------------
+$('bGorselEkle').onclick=()=>$('gorselDosyaSec').click();
+function sonrakiGorselAdi(){
+  let n=1;while(S.items.some(i=>i.ad.toLocaleLowerCase('tr')===`görsel${n}`.toLocaleLowerCase('tr')))n++;
+  return `Görsel${n}`;
+}
+function yeniAnahtar(grp,ad){
+  if(grp==='esyalar')return String(sonrakiEsyaId());
+  const temel=slug(ad)||'gorsel';let k=temel,n=2;
+  while(S.items.some(i=>i.grp===grp&&i.key===k))k=temel+'_'+n++;
+  return k;
+}
+async function zipPaketOku(file){
+  const bytes=new Uint8Array(await file.arrayBuffer()),dv=new DataView(bytes.buffer),entries={};
+  let eocd=-1;for(let i=Math.max(0,bytes.length-65557);i<=bytes.length-22;i++)if(dv.getUint32(i,true)===0x06054b50)eocd=i;
+  if(eocd<0)throw Error('ZIP arşivinin dizini bulunamadı.');
+  const count=dv.getUint16(eocd+10,true);let cd=dv.getUint32(eocd+16,true);
+  for(let n=0;n<count&&cd+46<=bytes.length;n++){
+    if(dv.getUint32(cd,true)!==0x02014b50)break;
+    const method=dv.getUint16(cd+10,true),compressed=dv.getUint32(cd+20,true),nl=dv.getUint16(cd+28,true),el=dv.getUint16(cd+30,true),cl=dv.getUint16(cd+32,true),local=dv.getUint32(cd+42,true);
+    const name=new TextDecoder().decode(bytes.slice(cd+46,cd+46+nl));cd+=46+nl+el+cl;
+    if(!name||name.endsWith('/'))continue;
+    const lnl=dv.getUint16(local+26,true),lel=dv.getUint16(local+28,true),begin=local+30+lnl+lel,raw=bytes.slice(begin,begin+compressed);
+    let data=raw;
+    if(method===8){if(!('DecompressionStream'in window))throw Error('Bu tarayıcı ZIP sıkıştırmasını açamıyor.');const stream=new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));data=new Uint8Array(await new Response(stream).arrayBuffer())}
+    else if(method!==0)continue;
+    entries[name]=data;entries[name.split('/').pop()]=data;
+  }
+  let pkg=null;const jsKey=Object.keys(entries).find(k=>k==='gorseller.js'||k.endsWith('/gorseller.js'));
+  if(jsKey){const js=new TextDecoder().decode(entries[jsKey]),m=js.match(/window\.GORSEL_PAKET\s*=\s*(\{[\s\S]*\});?/);if(m)try{pkg=JSON.parse(m[1])}catch{}}
+  return{entries,pkg};
+}
+async function dataUrlBlob(url){
+  const m=String(url).match(/^data:([^;,]+)?;base64,(.*)$/s);if(!m)throw Error('Paket içindeki görsel verisi okunamadı.');
+  const bin=atob(m[2]),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);
+  return new Blob([a],{type:m[1]||'image/png'});
+}
+$('gorselDosyaSec').addEventListener('change',async e=>{
+  const files=[...e.target.files||[]];e.target.value='';if(!files.length)return;
+  let eklenen=0;
+  for(const file of files){
+    try{
+      if(file.name.toLowerCase().endsWith('.zip')||file.type==='application/zip'){
+        const {entries,pkg}=await zipPaketOku(file);
+        if(pkg?.json&&pkg?.png){
+          for(const grp of Object.keys(GRUPLAR))for(const[key,v]of Object.entries(pkg.json[grp]||{})){
+            const path=typeof v==='string'?v:v?.dosya;if(!path||S.items.some(x=>x.grp===grp&&x.key===String(key)))continue;
+            const data=pkg.png[path];if(!data)continue;
+            const im=await bitmap(await dataUrlBlob(data)),ad=typeof v==='object'?(v.ad||key):key;
+            const it=ogeYap(grp,key,ad,path,null,true);it.cv.width=im.width;it.cv.height=im.height;
+            const cx=it.cv.getContext('2d');cx.imageSmoothingEnabled=false;cx.drawImage(im,0,0);
+            it.hist=[cx.getImageData(0,0,it.cv.width,it.cv.height)];it.orig=typeof v==='object'?{...v}:null;
+            it.meta=(pkg.json.gorsel_meta||[]).find(x=>x.grup===grp&&String(x.anahtar)===String(key))||null;
+            S.items.push(it);eklenen++;
+          }
+          S.cfg={...S.cfg,...pkg.json,bloklar:{...(S.cfg.bloklar||{}),...(pkg.json.bloklar||{})}};
+          if(pkg.json.varsayilan_entity)S.cfg.varsayilan_entity=pkg.json.varsayilan_entity;
+        }else{
+          const images=Object.entries(entries).filter(([n])=>/\.(png|jpe?g|webp|gif)$/i.test(n));
+          const tur=$('yuklemeTuru').value,grp=tur==='blok'?'dokular':tur==='entity'?'moblar':'esyalar';
+          for(const[name,data]of images){const im=await bitmap(new Blob([data])),ad=sonrakiGorselAdi(),key=yeniAnahtar(grp,ad),path=GRUPLAR[grp].klasor+'/'+slug(ad)+'.png';
+            const it=ogeYap(grp,key,ad,path,null,true);it.cv.width=1024;it.cv.height=1024;const cx=it.cv.getContext('2d');cx.imageSmoothingEnabled=im.width>1024||im.height>1024;cx.imageSmoothingQuality='high';cx.drawImage(im,0,0,1024,1024);it.hist=[cx.getImageData(0,0,1024,1024)];it.meta={tur:tur==='blok'?'blok':tur==='entity'?'entity':'item',ad,key,grup:grp,dosya:path,boyut:{genislik:1024,yukseklik:1024},kaynakDosya:name};S.items.push(it);eklenen++}
+        }
+        continue;
+      }
+      if(!file.type.startsWith('image/'))continue;
+      const tur=$('yuklemeTuru').value,grp=tur==='blok'?'dokular':tur==='entity'?'moblar':'esyalar';
+      const im=await bitmap(file),ad=sonrakiGorselAdi(),key=yeniAnahtar(grp,ad),path=GRUPLAR[grp].klasor+'/'+slug(ad)+'.png';
+      const it=ogeYap(grp,key,ad,path,null,true);it.cv.width=1024;it.cv.height=1024;
+      const cx=it.cv.getContext('2d');cx.imageSmoothingEnabled=im.width>1024||im.height>1024;cx.imageSmoothingQuality='high';cx.clearRect(0,0,1024,1024);cx.drawImage(im,0,0,1024,1024);
+      it.hist=[cx.getImageData(0,0,1024,1024)];it.meta={tur:tur==='blok'?'blok':tur==='entity'?'entity':'item',ad,key,grup:grp,dosya:path,boyut:{genislik:1024,yukseklik:1024},kaynakDosya:file.name,mime:file.type};
+      if(grp!=='dokular')it.orig={ad,dosya:path};
+      if(grp==='moblar'&&!S.cfg.varsayilan_entity)S.cfg.varsayilan_entity=key;
+      S.items.push(it);eklenen++;
+    }catch(err){console.warn('Dosya eklenemedi:',file.name,err)}
+  }
+  if(eklenen){S.filtre='hepsi';kirliYap();listeCiz();sec(S.items[S.items.length-1]);durum(`${eklenen} görsel/paket içe aktarıldı. Varsayılan yeni görsel boyutu: 1024×1024. Kaydet'e basarak projeye aktar.`,'ok')}
+  else durum('Seçilen dosyalardan görsel veya tanınan ZIP paketi bulunamadı.','hata');
+});
+
+$('bArti').onclick=()=>{$('arti-menu').hidden=!$('arti-menu').hidden};
+$('arti-menu').addEventListener('click',e=>{const b=e.target.closest('button[data-tur]');if(!b)return;
+  if(b.dataset.tur==='geri'){$('arti-menu').hidden=true;return}
+  yeniAc(b.dataset.tur)});
+const sonrakiEsyaId=()=>{let m=161;for(const i of S.items)if(i.grp==='esyalar'&&/^\d+$/.test(i.key))m=Math.max(m,+i.key);for(const k of Object.keys(S.cfg.esyalar||{}))if(/^\d+$/.test(k))m=Math.max(m,+k);return m+1};
+const sonrakiBlokId=()=>{let m=0;for(const k of Object.keys(S.cfg.bloklar||{}))if(/^\d+$/.test(k))m=Math.max(m,+k);return m+1};
+function yeniAc(tur){
+  yeniTur=tur;const T=TURLER[tur];$('yeniBaslik').textContent=T.baslik;$('lAd').textContent=T.ad;
+  $('yAd').value='';$('yDosya').value='';$('yKey').value='';$('yKey').dataset.elle='';$('yDosya').dataset.elle='';
+  $('lKey').textContent=tur==='esya'?'Eşya kimliği (sayı)':tur==='entity'?'Anahtar (kodda kullanılan ad)':'Doku anahtarı';
+  $('yKeyIpucu').textContent=tur==='esya'?'Oyun eşyaları bu sayıyla tanır. Boş bırakılan sonraki boş sayıdır.':tur==='entity'?'Mob modeli bu anahtarla görseli okur (ör. cowBody). Boşsa addan üretilir.':'gorseller.json → dokular içinde bloğun yan/ust/alt alanlarında bu anahtar yazılır. Boşsa addan üretilir.';
+  $('yKey').placeholder=tur==='esya'?String(sonrakiEsyaId()):'';
+  $('yBoyut').innerHTML=BOYUTLAR.map(b=>`<option value="${b}">${b}×${b}</option>`).join('');
+  $('yBoyut').value=String(tur==='blok'?(S.cfg.doku_boyutu||16):16);
+  $('yBlokSat').hidden=tur!=='blok';$('yBlokKayit').checked=true;$('yBlokId').value=sonrakiBlokId();$('yBlokId').max='99';
+  $('yHata').textContent='';$('yeniDlg').showModal();$('yAd').focus();
+}
+$('yAd').addEventListener('input',()=>{const s=slug($('yAd').value);if(!$('yDosya').dataset.elle)$('yDosya').value=s?s+'.png':'';if(yeniTur!=='esya'&&!$('yKey').dataset.elle)$('yKey').value=s});
+$('yDosya').addEventListener('input',()=>$('yDosya').dataset.elle='1');$('yKey').addEventListener('input',()=>$('yKey').dataset.elle='1');
+$('yIptal').onclick=()=>$('yeniDlg').close();
+const yh=m=>{$('yHata').textContent=m};
+$('yeniForm').addEventListener('submit',async e=>{
+  e.preventDefault();yh('');const T=TURLER[yeniTur],grp=T.grp,ad=$('yAd').value.trim();
+  if(!ad)return yh('Bir ad yaz.','hata');
+  let key=$('yKey').value.trim();
+  if(grp==='esyalar'){key=key||String(sonrakiEsyaId());if(!/^\d+$/.test(key))return yh('Eşya kimliği sayı olmalı.','hata');key=String(+key);
+    if(S.items.some(i=>i.grp==='esyalar'&&i.key===key)||(S.cfg.bloklar||{})[key])return yh(`Kimlik ${key} zaten kullanılıyor.`,'hata')}
+  else{key=slug(key||ad);if(!key)return yh('Geçerli bir anahtar yaz.','hata');if(S.items.some(i=>i.grp===grp&&i.key===key))return yh(`"${key}" anahtarı zaten var.`,'hata')}
+  const dn=dosyaAdiTemiz($('yDosya').value||slug(ad));if(!dn)return yh('Geçerli bir dosya adı yaz.','hata');
+  const path=GRUPLAR[grp].klasor+'/'+dn;if(yolKullanimda(path,null))return yh(`"${path}" zaten var.`,'hata');
+  let blokId=null;
+  if(yeniTur==='blok'&&$('yBlokKayit').checked){blokId=String($('yBlokId').value|0);if(!+blokId||+blokId>99||(S.cfg.bloklar||{})[blokId])return yh(`Blok kimliği ${blokId} geçersiz. Özel blok kimliği 27–99 arasında ve boş olmalı.`,'hata')}
+  const n=+$('yBoyut').value,it=ogeYap(grp,key,ad,path,null,true);it.cv.width=n;it.cv.height=n;it.hist=[cg(it).getImageData(0,0,n,n)];it.hi=0;
+  if(grp==='esyalar'){S.cfg.esyalar=S.cfg.esyalar||{};it.orig=S.cfg.esyalar[key]={ad,dosya:path,dayaniklilik:0,tur:'serbest',hasar:0,bekleme_suresi:0,seviye:1,yigin:64,yenilebilir:false,aclik:0,yeme_can:0,sivi_alir:false,sivilari_alabilir:[],sivi_eslesme:{}}}else if(grp!=='dokular')it.orig={};
+  if(grp==='moblar'&&!S.cfg.varsayilan_entity)S.cfg.varsayilan_entity=key;
+  S.items.push(it);
+  if(blokId){S.cfg.bloklar=S.cfg.bloklar||{};S.cfg.bloklar[blokId]={ad,yan:key,ust:key,alt:key}}
+  $('yeniDlg').close();$('arti-menu').hidden=true;S.filtre='hepsi';kirliYap();listeCiz();sec(it);
+  it.kart&&it.kart.scrollIntoView({block:'nearest'});
+  durum(`"${ad}" oluşturuldu (${n}×${n}). Diske yazılıyor…`);
+  await kaydet();
+});
+
+// ---------------- Klasör bağlama / kaydetme ----------------
+async function klasorIzni(){
+  if(!window.showDirectoryPicker){durum('Bu tarayıcı klasöre yazmayı desteklemiyor. Chrome veya Edge kullan (görsel başına "PNG indir" yine çalışır).','hata');return null}
+  if(S.dir){
+    let p='denied';try{p=await S.dir.queryPermission({mode:'readwrite'});if(p!=='granted')p=await S.dir.requestPermission({mode:'readwrite'})}catch{}
+    if(p==='granted'){S.izin='granted';return S.dir}
+  }
+  try{
+    const h=await window.showDirectoryPicker({id:'belejcraft',mode:'readwrite'});
+    if(!(await gorKlasoru(h))&&!confirm(`"${h.name}" içinde "gorseller" klasörü yok. Burada oluşturulsun mu?\n(BeleJCraft ana klasörünü seçmen gerekir.)`))return null;
+    S.dir=h;S.izin='granted';try{await idbSet('kok',h)}catch{}return h;
+  }catch(e){if(e.name!=='AbortError')durum('Klasör seçilemedi: '+e.message,'hata');return null}
+}
+async function baglan(){
+  const h=await klasorIzni();if(!h)return;
+  baglanDurum();
+  if(!S.kirli){await kaynakYukle()}else durum('Klasör bağlandı. Kaydedilmemiş değişikliklerin var; Kaydet ile diske yazılır.','ok');
+}
+function baglanDurum(){const b=$('bBaglan');if(S.dir&&S.izin==='granted'){b.textContent='📁 Bağlı: '+S.dir.name;b.title='Başka bir klasör seçmek için tıkla'}else if(S.dir){b.textContent='📁 İzni yenile ('+S.dir.name+')';b.title='Tek tıkla izni geri ver'}else{b.textContent='📁 Oyun klasörünü bağla';b.title='Bir kereye mahsus klasör seç'}}
+$('bBaglan').onclick=async()=>{
+  if(S.dir&&S.izin==='granted'&&confirm('Başka bir klasör seçmek ister misin?\n(İptal: mevcut klasör bağlı kalır)')){S.dir=null}
+  await baglan();
+};
+const blobAl=cv=>new Promise(r=>cv.toBlob(r,'image/png'));
+async function yaz(kok,yol,veri){const a=yol.split('/');let d=kok;for(const s of a.slice(0,-1))d=await d.getDirectoryHandle(s,{create:true});const f=await d.getFileHandle(a[a.length-1],{create:true}),w=await f.createWritable();await w.write(veri);await w.close()}
+async function sil(kok,yol){try{const a=yol.split('/');let d=kok;for(const s of a.slice(0,-1))d=await d.getDirectoryHandle(s);await d.removeEntry(a[a.length-1])}catch{}}
+function cfgUret(){
+  const c=JSON.parse(JSON.stringify(S.cfg));
+  for(const g of Object.keys(GRUPLAR)){
+    if(g==='esyalar'){const o={};for(const[key,rec]of Object.entries(S.cfg.esyalar||{})){const r={...rec};delete r.piksel;const im=S.items.find(i=>i.grp==='esyalar'&&i.path===r.dosya);if(im){const px=Math.max(im.cv.width,im.cv.height);if(px>16)r.piksel=px}o[key]=r}c.esyalar=o;continue}
+    const o={};for(const it of S.items.filter(i=>i.grp===g)){const px=Math.max(it.cv.width,it.cv.height),ek={...(it.orig||{})};delete ek.piksel;
+      if(g==='dokular'){delete ek.dosya;delete ek.ad;o[it.key]=(px>16||Object.keys(ek).length)?{dosya:it.path,...ek,...(px>16?{piksel:px}:{})}:it.path}
+      else o[it.key]={...ek,ad:it.ad,dosya:it.path,...(px>16?{piksel:px}:{})}}
+    if(Object.keys(o).length||c[g]!==undefined)c[g]=o;
+  }
+  c.gorsel_meta=S.items.map(it=>({
+    tur:it.meta?.tur||(it.grp==='dokular'?'blok':it.grp==='esyalar'?'item':it.grp==='moblar'?'entity':it.grp),
+    ad:it.ad,anahtar:it.key,grup:it.grp,dosya:it.path,
+    boyut:{genislik:it.cv.width,yukseklik:it.cv.height},
+    ...(Math.max(it.cv.width,it.cv.height)>16?{piksel:Math.max(it.cv.width,it.cv.height)}:{}),
+    ...(it.meta?.kaynakDosya?{kaynakDosya:it.meta.kaynakDosya}:{}),
+    ...(it.meta?.mime?{mime:it.meta.mime}:{})
+  }));
+  return c;
+}
+let kaydediyor=false;
+async function kaydet(){
+  if(kaydediyor)return;kaydediyor=true;
+  try{
+    {const c0=cfgUret(),hata=[];if(typeof EsyaLib!=='undefined')hata.push(...EsyaLib.validate(c0));
+      for(const[k,r]of Object.entries(c0.esyalar||{}))if(r.dosya&&!S.items.some(i=>i.grp==='esyalar'&&i.path===r.dosya))hata.push(`${r.ad||k} (#${k}): seçilen görsel bulunamadı (${r.dosya})`);
+      for(const[k,r]of Object.entries(c0.sesler||{}))if(!r.dosya)hata.push(`${r.ad||k}: ses dosyası seçilmemiş (Sesler → Cihazdan ses seç)`);
+      for(const[k,r]of Object.entries(c0.canlilar||{}))(r.dusuruler||[]).forEach((x,i)=>{if(!(+x.id>0))hata.push(`${r.ad||k}: “Ölünce düşenler” listesinde ${i+1}. satırda eşya seçilmemiş`)});
+      {const seen=new Set();for(const[k,r]of Object.entries(c0.komutlar||{})){const line=String(r.satir||r.cagirma_satiri||'').trim();if(!String(r.ad||'').trim())hata.push(`${k}: komut adı zorunlu`);if(!/^\/[a-z0-9_-]+$/i.test(line))hata.push(`${r.ad||k}: çağırma satırı /komut biçiminde olmalı`);if(seen.has(line.toLowerCase()))hata.push(`${r.ad||k}: çağırma satırı başka komutla aynı`);seen.add(line.toLowerCase());if(!String(r.kod||'').trim())hata.push(`${r.ad||k}: JavaScript kodu boş olamaz`)}}
+      if(hata.length){durum('Kaydedilmedi — '+hata.slice(0,4).join(' • ')+(hata.length>4?` (+${hata.length-4} sorun daha)`:''),'hata');alert('Kaydedilemedi, önce şunları düzelt:\n\n'+hata.join('\n'));return}}
+    const kok=await klasorIzni();if(!kok){if(!window.showDirectoryPicker)return;durum('Kaydedilmedi: klasör izni verilmedi. Değişiklikler ekranda duruyor; tekrar Kaydet\'e bas.','hata');return}
+    baglanDurum();durum('Kaydediliyor…');
+    const gor=await gorKlasoru(kok,true);
+    let yazilan=0;
+    for(const it of S.items){
+      const yolDegisti=it.ilkYol&&it.ilkYol!==it.path;
+      if(it.yeni||it.degisti||(yolDegisti&&!it.eksik)){await yaz(gor,it.path,await blobAl(it.cv));yazilan++}
+    }
+    let sesYazilan=0;for(const[yol,x]of S.sesDosya){if(x.yazildi)continue;await yaz(gor,yol,x.blob);x.yazildi=true;sesYazilan++}
+    {const kul=new Set(Object.values(cfgUret().sesler||{}).map(v=>v&&v.dosya));for(const yol of[...S.sesSilinecek])if(!kul.has(yol)&&!S.sesDosya.has(yol))await sil(gor,yol);S.sesSilinecek.clear()}
+    const tut=new Set(S.items.map(i=>i.path.toLowerCase()));
+    const silList=new Set(S.silinen);for(const it of S.items)if(it.ilkYol&&it.ilkYol!==it.path&&!it.eksik)silList.add(it.ilkYol);
+    for(const p of silList)if(!tut.has(p.toLowerCase()))await sil(gor,p);
+    const cfg=cfgUret();S.cfg=cfg;for(const it of S.items)if(it.grp==='esyalar'&&cfg.esyalar[it.key])it.orig=cfg.esyalar[it.key];
+    await yaz(gor,'gorseller.json',new Blob([JSON.stringify(cfg,null,1)+'\n'],{type:'application/json'}));
+    const png={};for(const it of S.items.filter(i=>!i.eksik||i.degisti))png[it.path]=it.cv.toDataURL('image/png');
+    await yaz(gor,'gorseller.js',new Blob(['// OTOMATİK ÜRETİLİR (araclar/gorsel_duzenleyici.html ya da server.js). Elle düzenleme; gorseller.json + PNG dosyaları asıl kaynaktır.\nwindow.GORSEL_PAKET='+JSON.stringify({json:cfg,png})+';\n'],{type:'text/javascript'}));
+    for(const it of S.items){it.ilkYol=it.path;it.yeni=false;it.degisti=false;if(png[it.path])it.eksik=false;if(it.grp!=='dokular'&&it.grp!=='esyalar'){it.orig={...(it.orig||{}),ad:it.ad,dosya:it.path};delete it.orig.piksel}kartYenile(it)}
+    S.silinen=[];kirliYap(false);panelYenile();
+    durum(`Kaydedildi ${new Date().toLocaleTimeString('tr-TR')} — ${yazilan} PNG${sesYazilan?` + ${sesYazilan} ses`:''} yazıldı, gorseller.json ve gorseller.js güncellendi. Oyunu yenile (F5).`,'ok');
+  }catch(e){console.error(e);durum('Kaydedilemedi: '+e.message,'hata')}
+  finally{kaydediyor=false}
+}
+$('bKaydet').onclick=kaydet;
+
+// ---------------- Başlangıç ----------------
+(async()=>{
+  renkAyarla(S.renk,255);sonCiz();sekmeCiz();baglanDurum();
+  try{const h=await idbGet('kok');if(h){S.dir=h;S.izin=await h.queryPermission({mode:'readwrite'})}}catch{}
+  baglanDurum();
+  await kaynakYukle();
+  aktifKategori('gorseller');
+  if(S.dir&&S.izin!=='granted')durum($('durum').textContent+'  ·  Kaydetmek için "İzni yenile" düğmesine bir kez bas.','');
+  if(!window.showDirectoryPicker)durum($('durum').textContent+'  ·  Not: kaydetmek için Chrome/Edge gerekir.','hata');
+})();
+</script>
+</body></html>

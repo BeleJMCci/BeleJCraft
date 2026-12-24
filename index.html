@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><script>/* Manifest yalnızca HTTP(S) sunucusunda yüklenir; file:// kullanımında CORS hatası üretmez. */if(location.protocol==='http:'||location.protocol==='https:'){const m=document.createElement('link');m.rel='manifest';m.href='manifest.webmanifest';document.head.appendChild(m)}</script><title>BeleJCraft</title>
+<script>
+// Düzenleme modu yalnızca BeleJCraft Editör'ün tek kullanımlık anahtarıyla başlatılabilir.
+(()=>{try{const q=new URLSearchParams(location.search),key=q.get('editor_key'),saved=localStorage.getItem('bj_editor_launch');
+window.BJ_EDITOR_LAUNCH=!!(q.has('edit')&&key&&saved&&key===saved);if(window.BJ_EDITOR_LAUNCH)localStorage.removeItem('bj_editor_launch');}catch(e){window.BJ_EDITOR_LAUNCH=false}})();
+</script>
+<link rel="stylesheet" href="style.css"></head><body>
+<div id="splash">
+  <canvas id="sfx"></canvas><div id="svig"></div>
+  <div id="sui">
+    <div id="slogo"><span style="--i:0">B</span><span style="--i:1">e</span><span style="--i:2">l</span><span style="--i:3">e</span><span style="--i:4">J</span><span style="--i:5">C</span><span style="--i:6">r</span><span style="--i:7">a</span><span style="--i:8">f</span><span style="--i:9">t</span></div>
+    <div id="sbar"><i id="sbarf"></i></div>
+    <div id="spct">Dünya hazırlanıyor… %0</div>
+  </div>
+  <div class="copy">Oyunun Resmi Sürümü Mojang'a Aittir</div>
+</div>
+<script>try{if(sessionStorage.splashSeen)document.getElementById("splash").style.display="none"}catch(e){}</script>
+<script src="js/intro.js"></script>
+<div id="rotate">📱 Daha iyi oynamak için telefonu yatay çevir</div><div id="wet"></div><div id="lavafx"></div><div id="fire"></div><div id="hurtfx"></div><div id="stats"><div id="hearts"></div><div id="foods"></div></div><div id="cross"><div id="atkbar" hidden><i></i></div></div><div id="loc"></div><div id="hotbar"></div><div id="info"></div><div id="fps" aria-live="off">FPS: --</div><div id="itemname"></div><div id="toast"></div>
+<div id="inv"><h2 id="ivt">Envanter</h2><div id="ivbody"></div><p>Sol tık: al/koy · Sağ tık: yarısını al / 1 tane koy · E: kapat</p></div><div id="cur"></div>
+<div id="death"><h1>Öldün!</h1><button id="b-respawn">Yeniden Doğ</button><button id="b-dmenu">Ana Menü</button></div>
+<div id="chat"></div><div id="mobile-ui"></div>
+<div id="medit" hidden><b>Mobil Kontrolleri Düzenle</b><small>Butonu sürükleyerek taşı</small>
+<label>Buton <select id="me-sel"></select></label><label>Görünür <input type="checkbox" id="me-vis"></label>
+<label>Boyut <input type="range" id="me-size" min="30" max="260"></label><label>Şeffaflık <input type="range" id="me-alpha" min="15" max="100"></label>
+<div class="row"><button id="me-reset">Sıfırla</button><button id="me-done">Bitti</button></div></div>
+<div id="station" hidden></div><div id="cinw"><input id="cin" maxlength="200" placeholder="Mesaj veya /tp ..."></div>
+<div id="menu"><h1>BeleJCraft</h1>
+<div class="p" id="m-main"><button data-go="m-start">Başla</button><button data-go="m-set">Ayarlar</button><button id="b-quit">Çık</button><small id="kick" style="color:#f88"></small></div>
+<div class="p" id="m-start"><button id="b-single">Tek Kişilik</button><button data-go="m-online">Online</button><button data-go="m-main">Geri</button></div>
+<div class="p" id="m-online"><small id="srv"></small><input id="nm" placeholder="Takma ad"><input id="addr" placeholder="http://IP:PORT"><button id="b-join">Katıl</button><button data-go="m-start">Geri</button><small id="err"></small></div>
+<div class="p" id="m-set"><label>Görüş mesafesi <input id="s-rd" type="range" min="2" max="10"></label><label>Fare hassasiyeti <input id="s-se" type="range" min="1" max="6" step=".1"></label><label>FOV <input id="s-fv" type="range" min="60" max="110"></label><label>Müzik sesi <span id="s-music-val">100</span>% <input id="s-music" type="range" min="0" max="100" value="100"></label><label><input id="s-mobile" type="checkbox"> Mobil kontroller</label><label><input id="s-autojump" type="checkbox"> Otomatik zıplama</label><button id="b-mode"></button><button id="b-keys" data-go="m-keys">Tuş Atamaları</button><button id="b-mobedit">Mobil Kontrolleri Düzenle</button><button id="b-movetype"></button><button data-go="back">Geri</button></div>
+<div class="p" id="m-keys"><h3>Tuş Atamaları</h3><small>Değiştirmek için bir satıra tıkla, sonra yeni tuşa bas (veya fare tuşuna tıkla). İptal: Esc</small><div id="keylist"></div><button id="b-keyreset">Varsayılana Sıfırla</button><button data-go="m-set">Geri</button></div>
+<div class="p" id="m-pause"><button id="b-res">Devam Et</button><button data-go="m-set">Ayarlar</button><button id="b-export-struct" hidden>Yapıyı İndir</button><button id="b-exit">Ana Menü</button></div>
+<small id="help"></small><div class="copy">Oyunun Resmi Sürümü Mojang'a Aittir</div></div>
+<script src="lib/three.min.js"></script>
+<script src="js/gorsel.js"></script>
+</body></html>
