@@ -11,11 +11,12 @@ window.BJ_EDITOR_LAUNCH=!!(q.has('edit')&&key&&saved&&key===saved);if(window.BJ_
   <div id="sui">
     <div id="slogo"><span style="--i:0">B</span><span style="--i:1">e</span><span style="--i:2">l</span><span style="--i:3">e</span><span style="--i:4">J</span><span style="--i:5">C</span><span style="--i:6">r</span><span style="--i:7">a</span><span style="--i:8">f</span><span style="--i:9">t</span></div>
     <div id="sbar"><i id="sbarf"></i></div>
-    <div id="spct">Dünya hazırlanıyor… %0</div>
+    <div id="spct">Dünya hazırlanıyor… %0</div><div id="update-status" role="status" aria-live="polite" style="margin-top:8px;font-size:12px;color:#d8e4ef;text-align:center;min-height:18px">İnternet bağlantısı kontrol ediliyor...</div>
   </div>
   <div class="copy">Oyunun Resmi Sürümü Mojang'a Aittir</div>
 </div>
 <script>try{if(sessionStorage.splashSeen)document.getElementById("splash").style.display="none"}catch(e){}</script>
+<script src="js/updater.js"></script>
 <script src="js/intro.js"></script>
 <div id="rotate">📱 Daha iyi oynamak için telefonu yatay çevir</div><div id="wet"></div><div id="lavafx"></div><div id="fire"></div><div id="hurtfx"></div><div id="stats"><div id="hearts"></div><div id="foods"></div></div><div id="cross"><div id="atkbar" hidden><i></i></div></div><div id="loc"></div><div id="hotbar"></div><div id="info"></div><div id="fps" aria-live="off">FPS: --</div><div id="itemname"></div><div id="toast"></div>
 <div id="inv"><h2 id="ivt">Envanter</h2><div id="ivbody"></div><p>Sol tık: al/koy · Sağ tık: yarısını al / 1 tane koy · E: kapat</p></div><div id="cur"></div>

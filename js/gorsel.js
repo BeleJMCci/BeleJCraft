@@ -67,6 +67,6 @@ GORSEL.canvas=(grp,key,size)=>{const k=grp+'.'+key;if(GORSEL.cache[k])return GOR
   return GORSEL.cache[k]=c};
 function makeAtlas(){return GORSEL.atlasCanvas}
 const SCRIPTS=['js/esya.js','js/world.js','js/mobs.js','js/net.js','js/icons.js','js/mobview.js','js/audio.js','js/main.js','js/ui.js'];
-(async()=>{await GORSEL.init();
+(async()=>{if(window.BELEJCRAFT_UPDATE_READY)await window.BELEJCRAFT_UPDATE_READY;await GORSEL.init();
   if(GORSEL.hata){const d=document.createElement('div');d.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99999;background:#a00;color:#fff;padding:8px;font:14px monospace;text-align:center';d.textContent='⚠ '+GORSEL.hata;document.body.appendChild(d)}
   for(const s of SCRIPTS)await new Promise(res=>{const e=document.createElement('script');e.src=s;e.onload=res;e.onerror=()=>{console.error('Yüklenemedi: '+s);res()};document.body.appendChild(e)})})();
