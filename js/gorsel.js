@@ -9,8 +9,7 @@ const BLOCK_TILES=new Proxy({},{get:(o,k)=>(k in o)?o[k]:(typeof k=='string'&&/^
 const gp=v=>!v?null:typeof v=='string'?v:v.dosya;
 GORSEL.eksik=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),a=Math.max(1,w>>1),b=Math.max(1,h>>1);
   g.fillStyle='#000';g.fillRect(0,0,w,h);g.fillStyle='#f0f';g.fillRect(a,0,w-a,b);g.fillRect(0,b,a,h-b);return c};
-// Çift tıkla (file://) açılınca tarayıcı fetch'e ve canvas'a işlenen dosya görsellerine izin vermez.
-// Bu yüzden gorseller/gorseller.js paketi (json + base64 PNG) kullanılır; araclar/gorsel_duzenleyici.html her kayıtta bunu günceller.
+// Görsellerin tek kaynağı gorseller/gorseller.json ve bu dosyanın işaret ettiği gerçek PNG dosyalarıdır.
 // Doku piksel boyutu: dokular[ad] = {dosya, piksel}. piksel 16'dan büyükse (en çok 1024) o boyutta kullanılır; yoksa ya da 16 ve altıysa eski davranış (doku_boyutu hücresi).
 GORSEL.dokuPx=(v,base)=>{const n=v&&typeof v=='object'?Math.round(+v.piksel):0;return n>16?Math.min(1024,n):base};
 GORSEL.maxTex=()=>{let m=4096;try{const c=document.createElement('canvas'),g=c.getContext('webgl2')||c.getContext('webgl');if(g){m=g.getParameter(g.MAX_TEXTURE_SIZE)||m;const x=g.getExtension('WEBGL_lose_context');if(x)x.loseContext()}}catch(e){}return Math.max(1024,Math.min(8192,m))};
@@ -26,17 +25,15 @@ GORSEL.yerlestir=(px,maxT)=>{const AREA=1<<25;
   return{W:px.length*16,H:16,r:px.map((s,i)=>({x:i*16,y:0,w:16,h:16}))}};
 // Bir doku hücresinin UV aralığı: [u0,u1,vAlt,vÜst] (kenardan 0.25 piksel içeride)
 GORSEL.uvOf=r=>{const e=.25,W=GORSEL.W,H=GORSEL.H;return[(r.x+e)/W,(r.x+r.w-e)/W,1-(r.y+r.h-e)/H,1-(r.y+e)/H]};
-GORSEL.paket=null;
-GORSEL.paketYukle=()=>new Promise(r=>{const e=document.createElement('script');e.src='gorseller/gorseller.js?t='+GORSEL.t;e.onload=()=>{GORSEL.paket=window.GORSEL_PAKET||null;r(GORSEL.paket)};e.onerror=()=>r(null);document.head.appendChild(e)});
 GORSEL.yukle=p=>new Promise(r=>{if(!p)return r(null);const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);
-  i.src=GORSEL.paket&&GORSEL.paket.png[p]?GORSEL.paket.png[p]:'gorseller/'+p+'?t='+GORSEL.t});
+  i.src='gorseller/'+p+'?t='+GORSEL.t});
 GORSEL.init=async()=>{let cfg={};
   try{
-    if(location.protocol==='file:'){const pk=await GORSEL.paketYukle();if(!pk)throw Error('paket yok');cfg=pk.json}
-    else{try{const r=await fetch('gorseller/gorseller.json?t='+GORSEL.t,{cache:'no-cache'});if(!r.ok)throw Error(r.status);cfg=await r.json()}
-      catch(e){const pk=await GORSEL.paketYukle();if(!pk)throw e;cfg=pk.json}
-      if(!GORSEL.paket)await GORSEL.paketYukle()}
-  }catch(e){GORSEL.hata="Görseller okunamadı. araclar/gorsel_duzenleyici.html dosyasını açıp Kaydet'e bas (gorseller.js paketi oluşur) ya da oyunu baslat.bat ile aç. Şimdilik her şey eksik doku (mor-siyah) görünür."}
+    if(location.protocol==='file:')throw Error('file:// desteklenmiyor');
+    const r=await fetch('gorseller/gorseller.json?t='+GORSEL.t,{cache:'no-store'});
+    if(!r.ok)throw Error('gorseller.json HTTP '+r.status);
+    cfg=await r.json();
+  }catch(e){GORSEL.hata="Görseller okunamadı: "+e.message+". Oyunu baslat.bat ile açın. Görseller gorseller.json içindeki dosya yollarından yüklenir; paket veya Base64 yedeği kullanılmaz."}
   GORSEL.cfg=cfg;TS=cfg.doku_boyutu||16;
   const paths=new Set(Object.values(cfg.dokular||{}).map(gp));
   for(const g of['esyalar','moblar','arayuz','efektler','oyuncu'])for(const v of Object.values(cfg[g]||{}))paths.add(gp(v));

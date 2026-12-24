@@ -177,10 +177,7 @@ fs.readFile(file,(e,d)=>{if(e){res.statusCode=404;res.end('404');return}
   if(PUBLIC){res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff')}
   res.end(d)})}
 // file:// (çift tıkla açma) modu için gorseller/gorseller.js paketini PNG + JSON dosyalarından yeniden üretir
-function paketYaz(){try{const d=path.join(__dirname,'gorseller'),j=JSON.parse(fs.readFileSync(path.join(d,'gorseller.json'),'utf8')),ps=new Set(Object.values(j.dokular||{}).map(v=>typeof v=='string'?v:v.dosya));
- for(const g of['esyalar','moblar','arayuz','efektler','oyuncu'])for(const v of Object.values(j[g]||{}))ps.add(typeof v=='string'?v:v.dosya);const png={};
- for(const p of [...ps].filter(Boolean).sort()){const f=path.join(d,p);if(fs.existsSync(f))png[p]='data:image/png;base64,'+fs.readFileSync(f).toString('base64')}
- fs.writeFileSync(path.join(d,'gorseller.js'),'// OTOMATİK ÜRETİLİR (araclar/gorsel_duzenleyici.html ya da server.js). Elle düzenleme; gorseller.json + PNG dosyaları asıl kaynaktır.\nwindow.GORSEL_PAKET='+JSON.stringify({json:j,png})+';\n')}catch(e){console.log('Görsel paketi yazılamadı:',e.message)}}
+function paketYaz(){/* Görseller artık gorseller.json + gerçek PNG dosyalarından yüklenir. */}
 paketYaz();
 const srv=http.createServer(handler);let firstTry=true;
 srv.on('error',e=>{if(e.code==='EADDRINUSE')start();else log(e.message)});

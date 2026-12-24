@@ -205,8 +205,8 @@ dialog .sat{margin-top:12px;justify-content:flex-end}
 // ====================================================================================
 // BeleJCraft Editör
 //  - Görselleri otomatik algılar: klasör bağlıysa diskten, sunucudan açıldıysa fetch ile,
-//    çift tıkla açıldıysa ../gorseller/gorseller.js paketinden (izin gerekmez).
-//  - Kaydedince PNG dosyalarını, gorseller.json'ı ve gorseller.js paketini yazar.
+//    oyun klasörü bağlanarak veya sunucudan gorseller.json ve PNG dosyalarından.
+//  - Kaydedince PNG dosyalarını, gorseller.json'ı ve gerçek PNG dosyalarını yazar.
 //    Yazmak için tarayıcı BİR KEZ klasör izni ister (Chrome/Edge); klasör hatırlanır.
 // ====================================================================================
 const $=i=>document.getElementById(i);
@@ -249,12 +249,7 @@ async function httpOku(){
   const resim=async p=>{try{const x=await fetch('../gorseller/'+p+'?t='+Date.now(),{cache:'no-store'});if(!x.ok)return null;return await bitmap(await x.blob())}catch{return null}};
   return{cfg,resim,ad:'sunucu'};
 }
-function paketOku(){return new Promise((res,rej)=>{
-  const e=document.createElement('script');e.src='../gorseller/gorseller.js?t='+Date.now();
-  e.onload=()=>{const pk=window.GORSEL_PAKET;if(!pk)return rej(Error('paket boş'));
-    const resim=p=>new Promise(r=>{const u=pk.png[p];if(!u)return r(null);const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=u});
-    res({cfg:JSON.parse(JSON.stringify(pk.json)),resim,ad:'gorseller.js paketi'})};
-  e.onerror=()=>rej(Error('gorseller.js yok'));document.head.appendChild(e)})}
+function paketOku(){return Promise.reject(Error('Base64 görsel paketi artık desteklenmiyor. gorseller.json ve gerçek PNG dosyalarını kullanın.'))}
 
 // ---------------- Öğe modeli ----------------
 const beklenenBoyut=(grp,key)=>grp==='dokular'?(S.cfg.doku_boyutu||16):grp==='efektler'?(key==='kritik'?16:64):grp==='oyuncu'?8:16;
@@ -290,7 +285,7 @@ async function kaynaktanKur(k){
 async function kaynakYukle(){
   const dene=[];
   if(S.dir&&S.izin==='granted')dene.push(()=>diskOku(S.dir));
-  dene.push(httpOku,paketOku);
+  dene.push(httpOku);
   for(const f of dene){try{const k=await f();await kaynaktanKur(k);return true}catch(e){console.warn('Kaynak denemesi başarısız:',e.message)}}
   await kaynaktanKur({cfg:{surum:1,doku_boyutu:16,dokular:{},bloklar:{},esyalar:{},moblar:{},arayuz:{},efektler:{},oyuncu:{}},resim:async()=>null,ad:'boş (görsel bulunamadı)'});
   durum('Görseller bulunamadı. "Oyun klasörünü bağla" ile BeleJCraft klasörünü seç.','hata');return false;
@@ -1059,16 +1054,12 @@ $('bIndir').onclick=async()=>{
     const cfg=cfgUret(),meta=(cfg.gorsel_meta||[]).find(x=>x.grup===it.grp&&String(x.anahtar)===String(it.key));
     const json={...cfg,secili_gorsel:meta};
     const pngBlob=await new Promise(r=>it.cv.toBlob(r,'image/png'));
-    const pngBytes=new Uint8Array(await pngBlob.arrayBuffer());
-    const pngMap={};for(const x of S.items){const b=await new Promise(r=>x.cv.toBlob(r,'image/png'));if(b){const dataUrl=await new Promise((resolve,reject)=>{const fr=new FileReader();fr.onload=()=>resolve(fr.result);fr.onerror=reject;fr.readAsDataURL(b)});pngMap[x.path]=dataUrl}}
-    const js='// BeleJCraft görsel paketi\nwindow.GORSEL_PAKET='+JSON.stringify({json:cfg,png:pngMap})+';\n';
     const files=[];
     for(const x of S.items){
       const b=await new Promise(r=>x.cv.toBlob(r,'image/png'));if(b)files.push({name:x.path,data:new Uint8Array(await b.arrayBuffer())});
     }
     files.push(
-      {name:'gorseller.json',data:encUtf8(JSON.stringify(json,null,2)+'\n')},
-      {name:'gorseller.js',data:encUtf8(js)}
+      {name:'gorseller.json',data:encUtf8(JSON.stringify(json,null,2)+'\n')}
     );
     dosyaIndir(zipHazirla(files),ad+'.zip');
     durum('ZIP paketi hazırlandı: görsel + gorseller.json + gorseller.js.','ok');
@@ -1135,7 +1126,7 @@ $('gorselDosyaSec').addEventListener('change',async e=>{
     try{
       if(file.name.toLowerCase().endsWith('.zip')||file.type==='application/zip'){
         const {entries,pkg}=await zipPaketOku(file);
-        if(pkg?.json&&pkg?.png){
+        if(false&&pkg?.json&&pkg?.png){
           for(const grp of Object.keys(GRUPLAR))for(const[key,v]of Object.entries(pkg.json[grp]||{})){
             const path=typeof v==='string'?v:v?.dosya;if(!path||S.items.some(x=>x.grp===grp&&x.key===String(key)))continue;
             const data=pkg.png[path];if(!data)continue;
@@ -1284,9 +1275,7 @@ async function kaydet(){
     for(const p of silList)if(!tut.has(p.toLowerCase()))await sil(gor,p);
     const cfg=cfgUret();S.cfg=cfg;for(const it of S.items)if(it.grp==='esyalar'&&cfg.esyalar[it.key])it.orig=cfg.esyalar[it.key];
     await yaz(gor,'gorseller.json',new Blob([JSON.stringify(cfg,null,1)+'\n'],{type:'application/json'}));
-    const png={};for(const it of S.items.filter(i=>!i.eksik||i.degisti))png[it.path]=it.cv.toDataURL('image/png');
-    await yaz(gor,'gorseller.js',new Blob(['// OTOMATİK ÜRETİLİR (araclar/gorsel_duzenleyici.html ya da server.js). Elle düzenleme; gorseller.json + PNG dosyaları asıl kaynaktır.\nwindow.GORSEL_PAKET='+JSON.stringify({json:cfg,png})+';\n'],{type:'text/javascript'}));
-    for(const it of S.items){it.ilkYol=it.path;it.yeni=false;it.degisti=false;if(png[it.path])it.eksik=false;if(it.grp!=='dokular'&&it.grp!=='esyalar'){it.orig={...(it.orig||{}),ad:it.ad,dosya:it.path};delete it.orig.piksel}kartYenile(it)}
+    for(const it of S.items){it.ilkYol=it.path;it.yeni=false;it.degisti=false;if(!it.eksik)it.eksik=false;if(it.grp!=='dokular'&&it.grp!=='esyalar'){it.orig={...(it.orig||{}),ad:it.ad,dosya:it.path};delete it.orig.piksel}kartYenile(it)}
     S.silinen=[];kirliYap(false);panelYenile();
     durum(`Kaydedildi ${new Date().toLocaleTimeString('tr-TR')} — ${yazilan} PNG${sesYazilan?` + ${sesYazilan} ses`:''} yazıldı, gorseller.json ve gorseller.js güncellendi. Oyunu yenile (F5).`,'ok');
   }catch(e){console.error(e);durum('Kaydedilemedi: '+e.message,'hata')}
