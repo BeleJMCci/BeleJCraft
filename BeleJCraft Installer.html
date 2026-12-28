@@ -16,192 +16,147 @@
   button.sec{background:var(--btn2)}
   button.danger{background:var(--danger)}
   button:disabled{opacity:.45;cursor:default}
-  #log{margin-top:12px;max-height:220px;overflow:auto;background:#111;border:1px solid #333;padding:10px;font:12px/1.4 ui-monospace,monospace;color:#9f9;white-space:pre-wrap}
+  #log{margin-top:12px;max-height:260px;overflow:auto;background:#111;border:1px solid #333;padding:10px;font:12px/1.4 ui-monospace,monospace;color:#9f9;white-space:pre-wrap}
   .row{display:flex;gap:8px}.row button{flex:1}
   a{color:#7fdc5a}
-  #thanks{display:none;text-align:center;padding:40px 20px}
-  #thanks .logo{font-size:36px;margin-bottom:18px}
-  #thanks h2{margin:0 0 16px;font-weight:600}
-  #thanks .links{margin-top:20px;line-height:2}
-  #thanks a{color:#7fdc5a;text-decoration:none;border-bottom:1px solid #3c8527}
-  #thanks a:hover{color:#b6ff8f}
 </style>
 </head>
 <body>
 <main id="app">
   <div class="logo">BeleJCraft</div>
   <h1>Installer</h1>
-  <p>Bu araç oyun klasörüne yazma izni alır, GitHub’daki <code>version.json</code> ile yereli karşılaştırır ve gerekirse dosyaları günceller. Silme işlemi kalıcıdır (geri dönüşüm kutusuna gitmez).</p>
+  <p>Klasör izni ver, ardından güncelle. <b>worlds</b> klasörün asla silinmez; doluysa GitHub’daki worlds indirilmez.</p>
   <button id="b-perm">1) Klasör izni ver</button>
-  <button id="b-check" class="sec" disabled>2) Sürümü kontrol et / güncelle</button>
+  <button id="b-check" class="sec" disabled>2) Güncelle / kur</button>
   <div class="row">
-    <button id="b-play" class="sec" disabled>Oyunu aç (index.html)</button>
+    <button id="b-play" class="sec" disabled>Oyunu aç</button>
     <button id="b-uninstall" class="danger" disabled>Oyunu sil</button>
   </div>
   <div id="log"></div>
-</main>
-<main id="thanks">
-  <div class="logo">BeleJCraft</div>
-  <h2>Oynadığın İçin Teşekkürler.</h2>
-  <div>@BeleJMCci</div>
-  <div class="links">
-    <div>Github: <a href="https://github.com/BeleJMCci" target="_blank" rel="noopener">https://github.com/BeleJMCci</a></div>
-    <div>Youtube: <a href="https://youtube.com/@BeleJMCci" target="_blank" rel="noopener">https://youtube.com/@BeleJMCci</a></div>
-  </div>
 </main>
 <script>
 const LOG=document.getElementById('log');
 const log=m=>{LOG.textContent+=(typeof m==='string'?m:JSON.stringify(m))+'\n';LOG.scrollTop=LOG.scrollHeight};
 let dirHandle=null;
-const SELF_NAMES=new Set(['belejcraft installer.html','belejcraft installer_.html']);
-const isSelf=n=>SELF_NAMES.has(String(n||'').toLowerCase());
-const isNewFolder=n=>String(n||'').toLowerCase()==='belejcraft_new';
+const SELF=n=>{const s=String(n||'').toLowerCase();return s==='belejcraft installer.html'||s==='belejcraft installer_.html'};
+const isWorlds=n=>String(n||'').toLowerCase()==='worlds';
+const isNew=n=>String(n||'').toLowerCase()==='belejcraft_new';
 
-async function ensureRW(handle){
-  if(!handle)throw Error('Klasör seçilmedi');
-  const q=await handle.queryPermission({mode:'readwrite'});
-  if(q==='granted')return true;
-  const r=await handle.requestPermission({mode:'readwrite'});
-  if(r!=='granted')throw Error('Yazma izni verilmedi');
-  return true;
+async function ensureRW(h){
+  if(!h)throw Error('Klasör seçilmedi');
+  if((await h.queryPermission({mode:'readwrite'}))==='granted')return;
+  if((await h.requestPermission({mode:'readwrite'}))!=='granted')throw Error('Yazma izni yok');
 }
-
-async function readTextFile(dir,name){
-  try{
-    const fh=await dir.getFileHandle(name);
-    const f=await fh.getFile();
-    return await f.text();
-  }catch{return null}
-}
-
-async function writeTextFile(dir,name,text){
+async function writeBin(dir,name,buf){
   const fh=await dir.getFileHandle(name,{create:true});
-  const w=await fh.createWritable();
-  await w.write(text);
-  await w.close();
+  const w=await fh.createWritable();await w.write(buf);await w.close();
 }
-
-async function writeBinaryFile(dir,name,buf){
-  const fh=await dir.getFileHandle(name,{create:true});
-  const w=await fh.createWritable();
-  await w.write(buf);
-  await w.close();
+async function writeText(dir,name,text){return writeBin(dir,name,new TextEncoder().encode(text))}
+async function del(dir,name){try{await dir.removeEntry(name,{recursive:true})}catch{}}
+async function names(dir){const o=[];for await(const[n] of dir.entries())o.push(n);return o}
+async function dirHasFiles(dir){
+  try{for await(const[n,h] of dir.entries()){if(h.kind==='file')return true;if(h.kind==='directory'){if(await dirHasFiles(h))return true}}return false}catch{return false}
 }
-
-async function deleteEntry(dir,name){
-  try{await dir.removeEntry(name,{recursive:true})}catch(e){/* yoksa geç */}
-}
-
-async function listNames(dir){
-  const out=[];
-  for await(const [name] of dir.entries()) out.push(name);
-  return out;
-}
-
-async function copyDir(src,dest){
-  for await(const [name,handle] of src.entries()){
+async function copyDir(src,dest,{skipWorlds}={}){
+  for await(const[name,handle] of src.entries()){
+    if(skipWorlds&&isWorlds(name))continue;
     if(handle.kind==='file'){
-      const f=await handle.getFile();
-      const buf=await f.arrayBuffer();
-      await writeBinaryFile(dest,name,buf);
-    }else if(handle.kind==='directory'){
+      const f=await handle.getFile();await writeBin(dest,name,await f.arrayBuffer());
+    }else{
       const nd=await dest.getDirectoryHandle(name,{create:true});
-      await copyDir(handle,nd);
+      await copyDir(handle,nd,{skipWorlds});
     }
   }
 }
-
 async function fetchJSON(url){
   const r=await fetch(url,{cache:'no-store'});
-  if(!r.ok)throw Error('İndirilemedi: '+url+' ('+r.status+')');
+  if(!r.ok)throw Error('HTTP '+r.status+' '+url);
   return r.json();
 }
-
 async function fetchBuf(url){
   const r=await fetch(url,{cache:'no-store'});
-  if(!r.ok)throw Error('İndirilemedi: '+url+' ('+r.status+')');
+  if(!r.ok)throw Error('HTTP '+r.status);
   return r.arrayBuffer();
 }
 
-async function githubTree(meta){
-  const api=meta.tree_api_url||('https://api.github.com/repos/'+(meta.repository||'BeleJMCci/BeleJCraft')+'/git/trees/'+(meta.branch||'main')+'?recursive=1');
-  const j=await fetchJSON(api);
-  if(!j.tree)throw Error('GitHub tree alınamadı');
-  return j.tree.filter(x=>x.type==='blob'&&x.path);
+async function localWorldsKeep(dir){
+  try{
+    const w=await dir.getDirectoryHandle('worlds');
+    return await dirHasFiles(w);
+  }catch{return false}
 }
 
-async function downloadRelease(dir,meta,logfn){
-  const raw=meta.raw_base_url||('https://raw.githubusercontent.com/'+(meta.repository||'BeleJMCci/BeleJCraft')+'/'+(meta.branch||'main')+'/');
-  const tree=await githubTree(meta);
-  logfn('İndirilecek dosya: '+tree.length);
-  // BeleJCraft_new
-  await deleteEntry(dir,'BeleJCraft_new');
-  const neu=await dir.getDirectoryHandle('BeleJCraft_new',{create:true});
-  let n=0;
-  for(const item of tree){
-    const path=item.path;
-    // alt dizinleri oluştur
-    const parts=path.split('/');
-    let cur=neu;
-    for(let i=0;i<parts.length-1;i++) cur=await cur.getDirectoryHandle(parts[i],{create:true});
-    const fname=parts[parts.length-1];
-    try{
-      const buf=await fetchBuf(raw+path.split('/').map(encodeURIComponent).join('/'));
-      await writeBinaryFile(cur,fname,buf);
-      n++;
-      if(n%20===0)logfn('  '+n+'/'+tree.length);
-    }catch(e){logfn('  atlandı: '+path+' ('+e.message+')')}
+async function downloadAll(dir,meta,keepWorlds){
+  const repo=meta.repository||'BeleJMCci/BeleJCraft';
+  const branch=meta.branch||'main';
+  const api=meta.tree_api_url||('https://api.github.com/repos/'+repo+'/git/trees/'+branch+'?recursive=1');
+  const raw=meta.raw_base_url||('https://raw.githubusercontent.com/'+repo+'/'+branch+'/');
+  log('GitHub tree: '+api);
+  let tree;
+  try{tree=await fetchJSON(api)}catch(e){throw Error('Tree alınamadı: '+e.message+' (GitHub API limit veya ağ)')}
+  if(!tree.tree)throw Error('Tree boş');
+  let blobs=tree.tree.filter(x=>x.type==='blob'&&x.path);
+  if(keepWorlds){
+    const before=blobs.length;
+    blobs=blobs.filter(x=>!x.path.startsWith('worlds/')&&x.path!=='worlds');
+    log('Yerel worlds dolu → GitHub worlds atlandı ('+(before-blobs.length)+' dosya)');
   }
-  logfn('İndirme bitti: '+n+' dosya');
+  log('İndirilecek: '+blobs.length);
+  await del(dir,'BeleJCraft_new');
+  const neu=await dir.getDirectoryHandle('BeleJCraft_new',{create:true});
+  let ok=0,fail=0;
+  for(const item of blobs){
+    const parts=item.path.split('/');
+    let cur=neu;
+    for(let i=0;i<parts.length-1;i++)cur=await cur.getDirectoryHandle(parts[i],{create:true});
+    const url=raw+parts.map(encodeURIComponent).join('/');
+    try{
+      const buf=await fetchBuf(url);
+      await writeBin(cur,parts[parts.length-1],buf);
+      ok++;
+      if(ok%25===0)log('  '+ok+'/'+blobs.length);
+    }catch(e){fail++;log('  HATA '+item.path+': '+e.message)}
+  }
+  log('Bitti: '+ok+' indirildi, '+fail+' hata');
+  if(ok===0)throw Error('Hiç dosya inemedi. Ağ/CORS/API kontrol et.');
   return neu;
 }
 
-async function replaceFromNew(dir,logfn){
-  // new ve installer dışındakileri sil
-  const names=await listNames(dir);
-  for(const name of names){
-    if(isSelf(name)||isNewFolder(name)) continue;
-    logfn('Siliniyor: '+name);
-    await deleteEntry(dir,name);
+async function applyUpdate(dir,keepWorlds){
+  // worlds ve installer ve new dışındakileri sil
+  for(const name of await names(dir)){
+    if(SELF(name)||isNew(name)||isWorlds(name)) {log('Korundu: '+name);continue}
+    log('Siliniyor: '+name);
+    await del(dir,name);
   }
-  // installer'ı geçici yeniden adlandır
-  const selfName=[...names].find(n=>isSelf(n))||'BeleJCraft Installer.html';
-  try{
-    // FS API rename yok: kopyala + sil
-    const oldFh=await dir.getFileHandle(selfName);
-    const f=await oldFh.getFile();
-    const buf=await f.arrayBuffer();
-    await writeBinaryFile(dir,'BeleJCraft Installer_.html',buf);
-  }catch(e){logfn('Yeniden adlandırma uyarısı: '+e.message)}
-
-  // new içeriğini köke taşı
+  // new → kök (worlds atlanır eğer keep)
   const neu=await dir.getDirectoryHandle('BeleJCraft_new');
-  await copyDir(neu,dir);
-  await deleteEntry(dir,'BeleJCraft_new');
-  logfn('Yeni dosyalar yerleştirildi');
-  // eski installer kopyalarını temizle (asıl sekme kapanacak)
-  try{await deleteEntry(dir,selfName)}catch{}
-  try{await deleteEntry(dir,'BeleJCraft Installer_.html')}catch{}
+  await copyDir(neu,dir,{skipWorlds:keepWorlds});
+  // Yerel worlds'u new içinden de ezme
+  if(keepWorlds){
+    try{await del(await dir.getDirectoryHandle('.'),'');}catch{}
+  }
+  await del(dir,'BeleJCraft_new');
+  log('Kurulum tamam');
 }
 
 async function openIndex(dir){
   try{
     const fh=await dir.getFileHandle('index.html');
     const f=await fh.getFile();
-    const url=URL.createObjectURL(f);
-    // Aynı origin blob; dosya göreli kaynakları bozulabilir. Yine de deneriz.
-    window.open(url,'_blank');
-  }catch(e){
-    log('index.html açılamadı: '+e.message+'\nKlasörden index.html dosyasını elle aç.');
-  }
+    const url=URL.createObjectURL(new Blob([await f.text()],{type:'text/html'}));
+    // blob index relative asset'leri bozar; kullanıcıya path söyle
+    window.open('index.html','_blank');
+    log('index.html yeni sekmede açılmaya çalışıldı. Açılmazsa klasörden index.html aç.');
+  }catch(e){log('Açılamadı: '+e.message)}
 }
 
 document.getElementById('b-perm').onclick=async()=>{
   try{
-    if(!window.showDirectoryPicker) throw Error('Bu tarayıcı klasör iznini desteklemiyor (Chrome/Edge önerilir).');
+    if(!window.showDirectoryPicker)throw Error('Chrome veya Edge kullan (klasör izni gerekli).');
     dirHandle=await showDirectoryPicker({mode:'readwrite',id:'belejcraft-game'});
     await ensureRW(dirHandle);
-    log('İzin verildi: '+dirHandle.name);
+    log('İzin: '+dirHandle.name);
     document.getElementById('b-check').disabled=false;
     document.getElementById('b-play').disabled=false;
     document.getElementById('b-uninstall').disabled=false;
@@ -212,60 +167,55 @@ document.getElementById('b-check').onclick=async()=>{
   if(!dirHandle)return;
   try{
     await ensureRW(dirHandle);
-    log('Uzak sürüm okunuyor...');
-    const remoteUrl='https://raw.githubusercontent.com/BeleJMCci/BeleJCraft/main/version.json';
+    const keepWorlds=await localWorldsKeep(dirHandle);
+    log(keepWorlds?'Yerel worlds dolu — korunacak':'Yerel worlds yok/boş');
+    log('version.json okunuyor...');
     let remote;
-    try{remote=await fetchJSON(remoteUrl)}catch(e){
-      log('İnternet/GitHub yok veya depo boş: '+e.message);
-      return;
+    try{remote=await fetchJSON('https://raw.githubusercontent.com/BeleJMCci/BeleJCraft/main/version.json')}
+    catch(e){throw Error('version.json inemedi: '+e.message)}
+    log('Uzak sürüm: '+(remote.version||'?'));
+    await downloadAll(dirHandle,remote,keepWorlds);
+    await applyUpdate(dirHandle,keepWorlds);
+    // Installer silmeyi dene (worlds asla değil)
+    for(const name of await names(dirHandle)){
+      if(SELF(name)){log('Installer siliniyor: '+name);await del(dirHandle,name)}
     }
-    const localText=await readTextFile(dirHandle,'version.json');
-    let local=null;try{local=localText?JSON.parse(localText):null}catch{}
-    const lv=local&&local.version, rv=remote.version;
-    log('Yerel: '+(lv||'(yok)')+'  |  GitHub: '+(rv||'(yok)'));
-    if(lv&&rv&&String(lv)===String(rv)){
-      log('Sürümler aynı. Güncelleme gerekmiyor.');
-      return;
-    }
-    log('Güncelleme başlıyor...');
-    await downloadRelease(dirHandle,remote,log);
-    await replaceFromNew(dirHandle,log);
-    log('Güncelleme tamam. Oyun açılıyor...');
+    log('Oyun açılıyor...');
     await openIndex(dirHandle);
-    // Installer kendini kapatmaya çalışır
-    setTimeout(()=>{try{window.close()}catch{}},800);
-  }catch(e){log('Hata: '+e.message)}
+    setTimeout(()=>{try{window.close()}catch{}},600);
+  }catch(e){log('HATA: '+e.message)}
 };
 
-document.getElementById('b-play').onclick=async()=>{
-  if(!dirHandle)return;
-  try{await openIndex(dirHandle)}catch(e){log(e.message)}
-};
+document.getElementById('b-play').onclick=async()=>{if(dirHandle)await openIndex(dirHandle)};
 
 document.getElementById('b-uninstall').onclick=async()=>{
   if(!dirHandle)return;
-  if(!confirm('Tüm oyun dosyaları kalıcı olarak silinecek. Emin misin?'))return;
+  if(!confirm('Oyun dosyaları silinecek. worlds klasörü KORUNUR. Devam?'))return;
   try{
     await ensureRW(dirHandle);
-    const names=await listNames(dirHandle);
-    for(const name of names){
-      if(isSelf(name)) continue;
-      log('Siliniyor: '+name);
-      await deleteEntry(dirHandle,name);
+    for(const name of await names(dirHandle)){
+      if(SELF(name)||isWorlds(name)){log('Korundu: '+name);continue}
+      log('Siliniyor: '+name);await del(dirHandle,name);
     }
-    // Teşekkür sekmesi
-    const html=document.getElementById('thanks').outerHTML;
-    const blob=new Blob(['<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>BeleJCraft</title><style>body{margin:0;min-height:100vh;background:#1b1b1b;color:#eee;font:18px system-ui;display:grid;place-items:center;text-align:center} .logo{font-size:40px;font-weight:800;color:#7fdc5a;letter-spacing:3px;margin-bottom:18px;text-shadow:0 0 16px #3c852766} a{color:#7fdc5a} .links{margin-top:18px;line-height:2}</style></head><body><div class="logo">BeleJCraft</div><h2>Oynadığın İçin Teşekkürler.</h2><div>@BeleJMCci</div><div class="links"><div>Github: <a href="https://github.com/BeleJMCci" target="_blank" rel="noopener">https://github.com/BeleJMCci</a></div><div>Youtube: <a href="https://youtube.com/@BeleJMCci" target="_blank" rel="noopener">https://youtube.com/@BeleJMCci</a></div></div></body></html>'],{type:'text/html'});
-    const url=URL.createObjectURL(blob);
-    window.open(url,'_blank');
-    // Installer dosyasını silmeye çalış
-    for(const name of await listNames(dirHandle)){
-      try{await deleteEntry(dirHandle,name)}catch{}
-    }
-    log('Klasör içeriği temizlendi. Bu sekmeyi kapatabilirsin.');
-    setTimeout(()=>{try{window.close()}catch{}},500);
+    const blob=new Blob([`<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>BeleJCraft</title>
+<style>body{margin:0;min-height:100vh;background:#1b1b1b;color:#eee;font:18px system-ui;display:grid;place-items:center;text-align:center}
+.logo{font-size:40px;font-weight:800;color:#7fdc5a;letter-spacing:3px;margin-bottom:18px}
+a{color:#7fdc5a}.links{margin-top:18px;line-height:2}</style></head><body>
+<div class="logo">BeleJCraft</div><h2>Oynadığın İçin Teşekkürler.</h2><div>@BeleJMCci</div>
+<div class="links"><div>Github: <a href="https://github.com/BeleJMCci" target="_blank" rel="noopener">https://github.com/BeleJMCci</a></div>
+<div>Youtube: <a href="https://youtube.com/@BeleJMCci" target="_blank" rel="noopener">https://youtube.com/@BeleJMCci</a></div></div>
+</body></html>`],{type:'text/html'});
+    window.open(URL.createObjectURL(blob),'_blank');
+    for(const name of await names(dirHandle)){if(!isWorlds(name))try{await del(dirHandle,name)}catch{}}
+    log('Temizlendi (worlds kaldı).');
+    setTimeout(()=>{try{window.close()}catch{}},400);
   }catch(e){log('Hata: '+e.message)}
 };
+
+// Oyun içinden "Güncelle" ile gelindiyse otomatik başlatmayı dene
+if(location.search.includes('autostart=1')){
+  log('Oyun içinden açıldı — önce klasör izni ver, sonra Güncelle.');
+}
 </script>
 </body>
 </html>

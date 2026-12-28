@@ -171,3 +171,14 @@ body.mobile.invopen #mobile-ui .mb-inv,body.mobile.chatopen #mobile-ui .mb-chat{
 .file-btn.mc-file{display:inline-flex;align-items:center;justify-content:center;padding:10px;background:#333;border:2px solid #555;cursor:pointer;text-align:center;color:#eee}
 .file-btn.mc-file:hover{background:#3a3a3a}
 #world-msg,#wn-msg,#we-msg{display:block;min-height:1.2em;color:#f88;margin-top:8px}
+
+/* Güncelleme sorusu (intro) */
+#bj-update-prompt{position:fixed;inset:0;z-index:2147483000;background:#000c;display:grid;place-items:center;padding:16px}
+#bj-update-prompt .bj-up-box{width:min(440px,94vw);background:#2a2a2a;border:3px solid #555;border-radius:6px;padding:22px 20px;text-align:center;color:#eee;box-shadow:0 12px 40px #000a}
+#bj-update-prompt .bj-up-logo{font-size:22px;font-weight:800;letter-spacing:2px;color:#7fdc5a;margin-bottom:12px;text-shadow:0 0 10px #3c852755}
+#bj-update-prompt p{margin:8px 0;line-height:1.45;color:#ddd}
+#bj-update-prompt .bj-up-ver{color:#aaa;font-size:13px}
+#bj-update-prompt .bj-up-actions{display:flex;gap:10px;margin-top:16px}
+#bj-update-prompt button{flex:1;padding:12px;font:inherit;font-weight:700;border:2px solid #333;border-radius:4px;cursor:pointer;color:#fff;background:#3c8527}
+#bj-update-prompt button.sec{background:#555}
+#bj-update-prompt button:hover{filter:brightness(1.08)}

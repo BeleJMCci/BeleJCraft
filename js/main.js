@@ -306,9 +306,20 @@ $('b-mode').onclick=()=>{if(Net.on){if(!Net.admin){addChat({from:'Sunucu',text:'
 let cur='m-main',prev='m-main';
 function show(id){if(id=='back')id=prev;else if(id=='m-set'&&cur!='m-set'&&cur!='m-keys')prev=cur;cur=id;
   document.querySelectorAll('.p').forEach(e=>e.style.display=e.id==id?'flex':'none');
-  if(id=='m-online'){$('addr').value=location.protocol.startsWith('http')?location.origin:'http://';
-    $('srv').textContent='Sunucu için baslat.bat çalıştır; verilen adresi arkadaşlarına ver.';
-    if(location.protocol.startsWith('http'))fetch('/info').then(r=>r.json()).then(j=>$('srv').textContent='Bu sunucunun adresi: '+j.urls.join('  |  ')).catch(()=>{})}
+  if(id=='m-online'){
+    const locked=!!window.BJ_MP_LOCKED;
+    $('addr').value=location.protocol.startsWith('http')?location.origin:'http://';
+    const joinB=$('b-join'),nm=$('nm'),pw=$('pw'),addr=$('addr');
+    if(joinB)joinB.disabled=locked;if(nm)nm.disabled=locked;if(pw)pw.disabled=locked;if(addr)addr.disabled=locked;
+    if(locked){
+      $('srv').textContent=(window.BJ_MP_LOCK_REASON||'Çok oyunculu kilitli.')+' Güncelleme veya internet gerekir.';
+      $('err').textContent='Çok oyunculu şu an kullanılamıyor.';
+    }else{
+      $('srv').textContent='Sunucu için baslat.bat çalıştır; verilen adresi arkadaşlarına ver.';
+      $('err').textContent='';
+      if(location.protocol.startsWith('http'))fetch('/info').then(r=>r.json()).then(j=>$('srv').textContent='Bu sunucunun adresi: '+j.urls.join('  |  ')).catch(()=>{});
+    }
+  }
   if(id=='m-worlds')setTimeout(refreshWorldList,30);
   if(id=='m-world-new'){const n=$('wn-name'),s=$('wn-seed'),m=$('wn-msg');if(n&&!n.value)n.value='Yeni Dünya';if(s)s.value='';if(m)m.textContent=''}}
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));show('m-main');
@@ -368,7 +379,7 @@ const bExp=$('b-export-struct');if(bExp)bExp.onclick=exportStructure;
 
 if($('b-quit'))$('b-quit').onclick=()=>{try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){};try{window.close()}catch(e){};setTimeout(()=>{try{location.href='about:blank'}catch(e){}},100)};
 $('b-respawn').onclick=()=>{$('death').style.display='none';respawn();play()};$('b-dmenu').onclick=()=>location.reload();
-$('b-join').onclick=async()=>{$('err').textContent='Bağlanılıyor...';
+$('b-join').onclick=async()=>{if(window.BJ_MP_LOCKED){$('err').textContent=window.BJ_MP_LOCK_REASON||'Çok oyunculu kilitli';return}$('err').textContent='Bağlanılıyor...';
   {const raw=$('nm').value;if(raw!==raw.trim()){$('err').textContent='İsim başında veya sonunda boşluk olamaz.';return}
    if(!raw.trim()){$('err').textContent='Çok oyunculu için bir isim girmelisin.';return}
    if(typeof isBannedNameLocal==='function'&&isBannedNameLocal(raw.trim())){$('err').textContent='Bu isim kullanılamaz.';return}}
