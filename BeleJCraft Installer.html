@@ -25,12 +25,12 @@
 <main>
   <div class="logo">BeleJCraft</div>
   <h1>Installer / Güncelleyici</h1>
-  <p id="msg">Güncelleme için oyun klasörünü seç. <b>worlds</b> silinmez. İşlem bitince oyun güncellenir; installer klasörde kalır ve oyun açılır.</p>
-  <button id="go">Klasör seç ve güncellemeyi başlat</button>
+  <p id="msg">Installer oyun klasörünün içindeyse açılan pencerede bu klasörü onayla. <b>worlds</b> silinmez. Tarayıcı güvenliği nedeniyle ilk kullanımda klasörü senin onaylaman gerekir.</p>
+  <button id="go">Klasöre erişim izni ver ve güncelle</button>
   <div id="barwrap"><div id="bar"></div></div>
   <div id="cur">Hazır.</div>
   <div id="log"></div>
-  <p class="hint">Chrome veya Edge gerekir. Tarayıcı klasör izni soracaktır.</p>
+  <p class="hint">Chrome veya Edge gerekir. Tarayıcı, desteklediği bilinen klasörlerde installer konumuna yakın bir başlangıç açar; daha önce izin verdiğin klasörü de hatırlar. Rastgele bir klasörün yolunu HTML sayfası otomatik olarak seçemez.</p>
 </main>
 <script>
 (function(){
@@ -164,16 +164,43 @@ async function runUpdate(root){
   log('Installer silinmedi; sonraki güncellemelerde tekrar kullanılabilir.');
   await openGame();
 }
+function installerStartHint(){
+  // File System Access API rastgele bir file:// sayfasının üst klasörünü
+  // DirectoryHandle olarak vermez. Yalnızca tarayıcının izin verdiği bilinen
+  // klasörlerden biri tanınabiliyorsa onu başlangıç konumu olarak önerebiliriz.
+  let path='';
+  try{path=decodeURIComponent(location.pathname).replace(/\\/g,'/').toLowerCase();}catch(e){path=String(location.pathname||'').toLowerCase();}
+  const aliases={
+    desktop:['/desktop/','/masaüstü/','/masaustu/'],
+    documents:['/documents/','/belgelerim/','/belgeler/'],
+    downloads:['/downloads/','/indirilenler/'],
+    music:['/music/','/müzik/','/muzik/'],
+    pictures:['/pictures/','/resimler/','/fotoğraflar/','/fotograflar/'],
+    videos:['/videos/','/videolar/']
+  };
+  for(const [wellKnown,parts] of Object.entries(aliases))if(parts.some(part=>path.includes(part)))return wellKnown;
+  return undefined;
+}
 goBtn.onclick=async()=>{
   try{
     if(!window.showDirectoryPicker)throw Error('Chrome veya Edge kullanın (klasör seçme API’si yok).');
-    cur('Oyun klasörünü seçin...');const root=await showDirectoryPicker({mode:'readwrite',id:'belejcraft-game'});
-    log('Seçilen klasör: '+root.name);msgEl.textContent='Güncelleme sürüyor. Lütfen pencereyi kapatmayın.';
+    cur('Klasör erişim izni isteniyor...');
+    const options={mode:'readwrite',id:'belejcraft-game'};
+    const startHint=installerStartHint();
+    if(startHint)options.startIn=startHint;
+    // Aynı id, tarayıcının önceki seçim konumunu hatırlamasını sağlar.
+    // İlk seçimde yalnızca startIn için izin verilen bilinen klasörler kullanılabilir.
+    const root=await showDirectoryPicker(options);
+    log('Erişim izni verilen klasör: '+root.name);
+    msgEl.textContent='Güncelleme sürüyor. Lütfen pencereyi kapatmayın.';
     await runUpdate(root);
-  }catch(e){cur('HATA: '+e.message);log('HATA: '+e.message);goBtn.disabled=false;msgEl.textContent='İşlem tamamlanamadı. Mevcut oyun dosyaları indirme hatasında korunur.';}
+  }catch(e){
+    if(e&&e.name==='AbortError'){cur('Klasör seçimi iptal edildi.');log('Kullanıcı klasör seçimini iptal etti.');goBtn.disabled=false;return;}
+    cur('HATA: '+e.message);log('HATA: '+e.message);goBtn.disabled=false;msgEl.textContent='İşlem tamamlanamadı. Mevcut oyun dosyaları indirme hatasında korunur.';
+  }
 };
-cur('Hazır. Güncellemeyi başlatmak için klasörü seç.');
-log('Güvenli kurulum hazır: önce indir/doğrula, sonra değiştir. worlds korunur; installer kalıcıdır.');
+cur('Hazır. Klasöre erişim izni vermek için butona bas.');
+log('Güvenli kurulum hazır: tarayıcının hatırladığı klasör kullanılır; desteklenen bilinen klasörlerden biri tanınırsa başlangıç konumu olarak önerilir. worlds korunur; installer kalıcıdır.');
 })();
 </script>
 </body>
