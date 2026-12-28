@@ -30,7 +30,10 @@ button:hover{background:#7a8bd0}#nm,#addr{cursor:text;background:#222}label{text
 #cur b{position:absolute;right:0;bottom:0;color:#fff;text-shadow:1px 1px #000}
 #chat{position:fixed;left:8px;bottom:100px;width:min(520px,60vw);color:#fff;font-size:15px;text-shadow:1px 1px #000;pointer-events:none;white-space:pre-wrap}
 #chat div{background:#0007;padding:2px 6px}#chat div.old{display:none}#chat.open{pointer-events:auto;max-height:60vh;overflow-y:auto}#chat.open div.old{display:block}#chat a{color:#7df;cursor:pointer}
-#cinw{display:none;position:fixed;left:8px;bottom:70px;width:min(520px,60vw)}#cin{width:100%;box-sizing:border-box;background:#000b;cursor:text}
+#cinw{display:none;position:fixed;left:8px;bottom:70px;width:min(520px,60vw);z-index:60}#cin{width:100%;box-sizing:border-box;background:#000b;cursor:text}
+#cmd-suggestions{position:absolute;left:0;right:0;bottom:100%;max-height:min(42vh,300px);overflow:auto;background:rgba(12,16,22,.96);border:1px solid #8794a3;border-bottom:0;border-radius:6px 6px 0 0;color:#fff;text-shadow:none;box-shadow:0 -4px 16px #0008;font:14px system-ui}
+#cmd-suggestions[hidden]{display:none}#cmd-suggestions .cmd-opt{padding:7px 10px;display:flex;justify-content:space-between;gap:14px;cursor:pointer;white-space:pre-wrap}
+#cmd-suggestions .cmd-opt.active,#cmd-suggestions .cmd-opt:hover{background:#31516d}#cmd-suggestions .cmd-opt small{color:#b8c5d2;font-size:12px}
 
 #station{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:40;background:#222;color:#fff;padding:18px;border:3px solid #aaa;min-width:260px}#station button{margin:4px}
 
@@ -144,3 +147,27 @@ body.mobile.invopen #mobile-ui .mb-inv,body.mobile.chatopen #mobile-ui .mb-chat{
   .creative-panel{max-height:180px;width:min(400px,92vw)}
   .creative-grid{grid-template-columns:repeat(9,40px)!important}
 }
+
+/* Minecraft tarzı dünya seçim ekranı */
+#menu #m-worlds,#menu #m-world-new,#menu #m-world-edit{max-width:520px;margin:0 auto}
+#menu .mc-title{font-size:18px;letter-spacing:1px;margin:0 0 10px;text-shadow:2px 2px #000}
+.mc-world-list{height:260px;max-height:40vh;overflow-y:auto;border:2px solid #555;background:#000c;margin:8px 0 12px;text-align:left;outline:none}
+.mc-world-list .w-item{padding:10px 14px;border-bottom:1px solid #333;cursor:pointer;color:#e0e0e0;line-height:1.35}
+.mc-world-list .w-item:hover{background:#ffffff12}
+.mc-world-list .w-item.on{background:#6b6b6b55;outline:2px solid #fff;outline-offset:-2px}
+.mc-world-list .w-name{font-weight:700;font-size:15px;color:#fff}
+.mc-world-list .w-meta{font-size:12px;color:#aaa;margin-top:2px}
+.mc-world-list .w-empty{padding:24px;text-align:center;color:#888;cursor:default}
+.mc-world-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0}
+.mc-world-actions button,.mc-world-actions .mc-file{flex:1 1 140px;min-width:120px}
+.mc-world-actions.secondary button,.mc-world-actions.secondary .mc-file{flex:1 1 90px;min-width:80px;font-size:13px;padding:8px}
+#menu button.mc-primary{background:#3c8527;border-color:#2d6b1c}
+#menu button.mc-primary:hover{background:#4a9e32}
+#menu button.mc-primary:disabled,#menu button:disabled{opacity:.45;cursor:default}
+#menu button.danger{background:#8b2e2e}
+#menu .mc-field{display:block;text-align:left;margin:10px 0;color:#ccc}
+#menu .mc-field input{width:100%;box-sizing:border-box;margin-top:4px;padding:10px;background:#111;border:2px solid #555;color:#fff;font:inherit}
+#menu .mc-field .hint{color:#888;font-weight:400;font-size:12px}
+.file-btn.mc-file{display:inline-flex;align-items:center;justify-content:center;padding:10px;background:#333;border:2px solid #555;cursor:pointer;text-align:center;color:#eee}
+.file-btn.mc-file:hover{background:#3a3a3a}
+#world-msg,#wn-msg,#we-msg{display:block;min-height:1.2em;color:#f88;margin-top:8px}

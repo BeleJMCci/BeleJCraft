@@ -118,4 +118,24 @@ class MobSim{
       for(const e of list){if(!(+e.esya>0)||Math.random()*100>=+(e.sans??100))continue;const mn=+(e.min??1),mx=+(e.max??mn),n=mn+Math.floor(Math.random()*(mx-mn+1));if(n>0)out.drops.push([+e.esya,n,X+.5,Y+.5,Z+.5])}}
     return out}
   list(near,rad=110){return this.mobs.filter(m=>!near||Math.hypot(m.x-near.x,m.z-near.z)<rad).map(m=>[m.id,m.t==='cow'?0:m.t==='sheep'?1:String(m.t),+m.x.toFixed(2),+m.y.toFixed(2),+m.z.toFixed(2),+m.yaw.toFixed(2),m.hp,m.v,m.hurt>0?1:0,m.mv,m.burn?1:0])}
+  // Kayıt için tam mob durumu
+  serialize(){return this.mobs.map(m=>({id:m.id,t:m.t,x:+m.x,y:+m.y,z:+m.z,yaw:+m.yaw||0,hp:m.hp,v:m.v||0,panic:m.panic||0,idle:m.idle||0,mv:m.mv||0,angry:m.angry||0,burn:m.burn?1:0,attackCd:m.attackCd||0}))}
+  restore(list){
+    this.mobs=[];if(!Array.isArray(list)||!list.length){this.done=new Set();return}
+    let maxId=0;
+    for(const m of list){
+      if(!m||m.t==null)continue;
+      const id=Number.isFinite(+m.id)?(+m.id):this.nid++;
+      this.mobs.push({id,t:m.t,x:+m.x||0,y:+m.y||0,z:+m.z||0,yaw:+m.yaw||0,hp:m.hp==null?10:+m.hp,v:m.v||0,hurt:0,panic:m.panic||0,idle:m.idle||0,tgt:null,kx:0,kz:0,mv:m.mv||0,px:0,pz:0,attackCd:m.attackCd||0,angry:m.angry||0,burn:m.burn?1:0});
+      if(id>maxId)maxId=id;
+    }
+    this.nid=Math.max(this.nid,maxId+1);
+    // Bu chunk'larda yeniden doğal spawn olmasın
+    this.done=new Set();
+    for(const m of this.mobs){
+      const cx=Math.floor(m.x/16),cz=Math.floor(m.z/16);
+      for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)this.done.add(this.w.k(cx+dx,cz+dz));
+    }
+  }
 }
+

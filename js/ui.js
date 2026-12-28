@@ -23,35 +23,36 @@ splash.watchdog=setTimeout(endSplash,9000);
 
 // ===================== Tuş atamaları (PC) =====================
 const KLIST=[
- ['Hareket',[['forward','İleri'],['back','Geri'],['left','Sol'],['right','Sağ'],['jump','Zıpla / Uçarken yüksel'],['sprint','Koş / Uçarken alçal']]],
+ ['Hareket',[['forward','İleri'],['back','Geri'],['left','Sol'],['right','Sağ'],['jump','Zıpla / Uçarken yüksel'],['sprint','Koş (hareket ederken sürer)'],['sneak','Eğil']]],
  ['Eylemler',[['brk','Kır / Saldır'],['use','Koy / Etkileşim / Ye'],['inv','Envanter'],['chat','Sohbet'],['fly','Uçmayı aç/kapat (yaratıcı)'],['persp','Kamera açısı (3. şahıs)'],['drop','Eşyayı yere at (koşu tuşuyla: hepsi)']]],
  ['Eşya Çubuğu',[1,2,3,4,5,6,7,8,9].map(i=>['h'+i,'Eşya '+i])]];
-const KNAMES={Space:'Boşluk',ShiftLeft:'Sol Shift',ShiftRight:'Sağ Shift',ControlLeft:'Sol Ctrl',ControlRight:'Sağ Ctrl',AltLeft:'Sol Alt',AltRight:'Sağ Alt',Tab:'Tab',Enter:'Enter',Backspace:'Geri Sil',CapsLock:'Caps Lock',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Mouse0:'Sol Tık',Mouse1:'Orta Tık',Mouse2:'Sağ Tık',Mouse3:'Fare 4',Mouse4:'Fare 5',Backquote:'`',Minus:'-',Equal:'=',BracketLeft:'[',BracketRight:']',Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/',Backslash:'\\',Escape:'Esc'};
+const KNAMES={Space:'Boşluk',ShiftLeft:'Sol Shift',ShiftRight:'Sağ Shift',ControlLeft:'Sol Ctrl',ControlRight:'Sağ Ctrl',AltLeft:'Sol Alt',AltRight:'Sağ Alt',Tab:'Tab',Enter:'Enter',Backspace:'Geri Sil',CapsLock:'Caps Lock',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Mouse0:'Sol Tık',Mouse1:'Orta Tık',Mouse2:'Sağ Tık',WheelUp:'Tekerlek Yukarı',WheelDown:'Tekerlek Aşağı',Mouse3:'Fare 4',Mouse4:'Fare 5',Backquote:'`',Minus:'-',Equal:'=',BracketLeft:'[',BracketRight:']',Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/',Backslash:'\\',Escape:'Esc'};
 function keyName(c){if(KNAMES[c])return KNAMES[c];if(/^Key[A-Z]$/.test(c))return c.slice(3);if(/^Digit\d$/.test(c))return c.slice(5);if(/^Numpad/.test(c))return 'Num '+c.slice(6);return c}
 const saveKB=()=>{try{localStorage.mckb=JSON.stringify(KB)}catch(e){}updateHelp()};
 function assign(a,code){const old=KB[a],other=Object.keys(KB).find(x=>x!=a&&KB[x]==code);if(other)KB[other]=old;KB[a]=code;saveKB()} // aynı tuş başka eylemdeyse yer değiştirir
-function stopCapture(){capture=null;if(stopCapture.mouse){removeEventListener('pointerdown',stopCapture.mouse,true);stopCapture.mouse=null}}
+function stopCapture(){capture=null;if(stopCapture.mouse){removeEventListener('pointerdown',stopCapture.mouse,true);stopCapture.mouse=null}if(stopCapture.wheel){removeEventListener('wheel',stopCapture.wheel,true);stopCapture.wheel=null}}
 function startCapture(a,btn){stopCapture();renderKeys();
   const b=$('keylist').querySelector(`[data-a="${a}"]`);if(b){b.textContent='Bir tuşa bas…';b.classList.add('wait')}
   const done=code=>{stopCapture();if(code!='Escape')assign(a,code);renderKeys()};
   capture=e=>{e.preventDefault();done(e.code)};
   stopCapture.mouse=ev=>{ev.preventDefault();ev.stopPropagation();if(ev.button==0){const k=x=>x.stopPropagation();addEventListener('click',k,{capture:true,once:true});setTimeout(()=>removeEventListener('click',k,true),400)}done('Mouse'+ev.button)};
-  addEventListener('pointerdown',stopCapture.mouse,true)}
+  stopCapture.wheel=ev=>{ev.preventDefault();ev.stopPropagation();done(ev.deltaY<0?'WheelUp':'WheelDown')};
+  addEventListener('pointerdown',stopCapture.mouse,true);addEventListener('wheel',stopCapture.wheel,{capture:true,passive:false})}
 function renderKeys(){const L=$('keylist');L.innerHTML='';
   const row=(t,right,fixed)=>{const r=el('div','krow'+(fixed?' fixed':'')),l=document.createElement('span');l.textContent=t;r.appendChild(l);r.appendChild(right);L.appendChild(r)};
   for(const[title,items]of KLIST){const h=el('div','kh');h.textContent=title;L.appendChild(h);
     for(const[a,label]of items){const b=document.createElement('button');b.dataset.a=a;b.textContent=keyName(KB[a]);b.onclick=()=>startCapture(a,b);row(label,b)}}
   const h=el('div','kh');h.textContent='Sabit tuşlar';L.appendChild(h);
-  for(const[t,k]of[['Menü / pencereyi kapat','Esc'],['Sohbet (alternatif)','Enter'],['Eşya seç','Fare Tekerleği'],['Kapı/sandık açmadan blok koy',keyName(KB.sprint)+' basılıyken Koy']]){const s=document.createElement('span');s.textContent=k;row(t,s,true)}}
+  for(const[t,k]of[['Menü / pencereyi kapat','Esc'],['Sohbet (alternatif)','Enter'],['Varsayılan eşya seçimi','Fare Tekerleği (atanmamışsa)'],['Kapı/sandık açmadan blok koy',keyName(KB.sneak)+' basılıyken Koy']]){const s=document.createElement('span');s.textContent=k;row(t,s,true)}}
 $('b-keys').addEventListener('click',renderKeys);
 $('b-keyreset').onclick=()=>{KB={...DEFKB};saveKB();renderKeys()};
 function updateHelp(){const k=a=>keyName(KB[a]);
   $('help').textContent=mobileEnabled?'Sol alttaki tuşlarla yürü · Ekrana dokun: koy / etkileşim · Basılı tut: kır / saldır · ▲ zıpla (2 kez dokun: uç) · Ayarlar > Mobil Kontrolleri Düzenle'
-   :`${k('forward')}${k('left')}${k('back')}${k('right')} yürü · ${k('jump')} zıpla · ${k('sprint')} koş · ${k('fly')} uç · ${k('inv')} envanter · ${k('chat')} sohbet · ${k('persp')} kamera · ${k('drop')} eşya at · ${k('brk')} basılı tut: kır / saldır · ${k('use')}: koy / etkileşim`}
+   :`${k('forward')}${k('left')}${k('back')}${k('right')} yürü · ${k('jump')} zıpla · ${k('sprint')} koş · ${k('sneak')} eğil · ${k('fly')} uç · ${k('inv')} envanter · ${k('chat')} sohbet · ${k('persp')} kamera · ${k('drop')} eşya at · ${k('brk')} basılı tut: kır / saldır · ${k('use')}: koy / etkileşim`}
 
 // ===================== Mobil kontroller (Minecraft Bedrock düzeni) =====================
 const MB=[
- {id:'move',name:'Hareket (yön tuşları)'},{id:'jump',name:'Zıpla',t:'▲'},{id:'down',name:'Aşağı in / Koş',t:'▼'},{id:'fly',name:'Uçma aç/kapat',t:'✈'},
+ {id:'move',name:'Hareket (yön tuşları)'},{id:'jump',name:'Zıpla',t:'▲'},{id:'down',name:'Eğil / Uçarken aşağı in',t:'▼'},{id:'fly',name:'Uçma aç/kapat',t:'✈'},
  {id:'chat',name:'Sohbet',t:'💬'},{id:'pause',name:'Duraklat',t:'Ⅱ'},{id:'persp',name:'Kamera açısı',t:'📷'},{id:'inv',name:'Envanter',t:'···'},
  {id:'brk',name:'Kır / Saldır (isteğe bağlı)',t:'Kır'},{id:'use',name:'Koy / Etkileşim (isteğe bağlı)',t:'Koy'},{id:'drop',name:'Eşyayı yere at',t:'Q'}];
 let MC={};try{MC=JSON.parse(localStorage.mcmob||'{}')}catch(e){}

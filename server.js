@@ -1,6 +1,65 @@
 const http=require('http'),fs=require('fs'),path=require('path'),os=require('os'),{exec,execFileSync}=require('child_process');
 // 5. aşama: eşya kuralları (dayanıklılık, hasar, sıvı) istemciyle AYNI kod olan js/esya.js'den gelir.
 const EsyaLib=require('./js/esya.js'),H=96;
+const WorldsApi=require('./js/worlds_server.js').createWorldsApi(__dirname);
+let activeWorldName='',requirePassword=false,worldReady=false;
+// Kurulum sayfası (CMD açılınca tarayıcıda dünya seç / oluştur)
+const SETUP_HTML=`<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BeleJCraft - Sunucu Kurulumu</title>
+<style>body{margin:0;min-height:100vh;background:#1a1a1a;color:#eee;font:15px system-ui,sans-serif;display:grid;place-items:center}
+main{width:min(94vw,520px);background:#222;border:2px solid #444;border-radius:8px;padding:20px 22px;box-shadow:0 8px 40px #0008}
+h1{margin:0 0 6px;letter-spacing:1px}h2{margin:18px 0 8px;font-size:15px;color:#9c9}
+p,small{color:#aaa}label{display:block;margin:10px 0 4px;color:#ccc}
+input,select,button{width:100%;box-sizing:border-box;padding:11px 12px;margin:4px 0;font:inherit;border:2px solid #555;background:#333;color:#fff;border-radius:4px}
+button{background:#3d7a32;cursor:pointer;font-weight:600}button.sec{background:#444}button.dang{background:#7a3232}
+.row{display:flex;gap:8px}.row>*{flex:1}#list{max-height:180px;overflow:auto;border:1px solid #444;border-radius:4px;margin:8px 0}
+#list div{padding:8px 10px;border-bottom:1px solid #333;cursor:pointer}#list div:hover,#list div.on{background:#2a3a2a}
+#msg{min-height:1.3em;color:#f88;margin-top:8px}#ok{color:#8f8}</style></head><body><main>
+<h1>BeleJCraft Sunucu</h1><p>Dünya seç veya yeni oluştur; sonra yönetici bağlantısı açılır.</p>
+<h2>Kayıtlı dünyalar</h2><div id="list"></div>
+<div class="row"><button class="sec" id="b-ref">Yenile</button><button class="dang" id="b-del">Seçileni Sil</button></div>
+<h2>Yeni / seçilen dünya</h2>
+<label>Dünya ismi (zorunlu)</label><input id="name" placeholder="Örn: Ev Sunucusu" maxlength="64">
+<label>Seed (boş = rastgele)</label><input id="seed" placeholder="Sayı" inputmode="numeric">
+<label><input type="checkbox" id="pw" style="width:auto;margin-right:8px">Şifre isteme (oyuncular isim + şifre ile girer)</label>
+<button id="go">Dünyayı Aç / Oluştur</button>
+<div id="msg"></div></main>
+<script>
+const $=i=>document.getElementById(i);let selected='';
+async function refresh(){const r=await fetch('/api/worlds/list');const j=await r.json();const box=$('list');box.innerHTML='';
+(j.worlds||[]).forEach(w=>{const d=document.createElement('div');d.textContent=w.name+'  ·  seed '+w.seed;d.onclick=()=>{selected=w.name;$('name').value=w.name;[...box.children].forEach(x=>x.classList.remove('on'));d.classList.add('on')};box.appendChild(d)});
+if(!(j.worlds||[]).length)box.innerHTML='<div style="color:#888;cursor:default">Henüz dünya yok</div>';}
+$('b-ref').onclick=refresh;refresh();
+$('b-del').onclick=async()=>{if(!selected){ $('msg').textContent='Önce listeden seç';return}
+if(!confirm('Silinsin mi: '+selected+'?'))return;const r=await fetch('/api/worlds/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:selected})});const j=await r.json();$('msg').textContent=j.ok?'Silindi':(j.msg||'Hata');selected='';refresh()};
+$('go').onclick=async()=>{
+$('msg').textContent='';const name=$('name').value.trim();if(!name){$('msg').textContent='İsim zorunlu';return}
+const seed=$('seed').value.trim();
+const r=await fetch('/api/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,seed:seed===''?null:Number(seed),requirePassword:$('pw').checked})});
+const j=await r.json();if(!j.ok){$('msg').textContent=j.msg||'Hata';return}
+$('msg').innerHTML='<span id="ok">Hazır. Yönetici sekmesi açılıyor…</span>';
+location.href=j.ownerUrl};
+</script></body></html>`;
+function applyWorldData(data){
+  if(!data)return;
+  activeWorldName=data.name||activeWorldName;
+  if(Number.isFinite(+data.seed))SEED=+data.seed;
+  if(Number.isFinite(+data.dayTick))dayTick=+data.dayTick;
+  if(Array.isArray(data.edits)){edits.length=0;for(const e of data.edits)if(Array.isArray(e)&&e.length>=4)edits.push([+e[0],+e[1],+e[2],+e[3]])}
+  try{reinitSim(SEED)}catch(e){log('SIM yenileme: '+e.message)}
+  try{if(SIM&&typeof SIM.restore==='function'&&Array.isArray(data.mobs))SIM.restore(data.mobs)}catch(e){log('Mob yükleme: '+e.message)}
+}
+function persistActiveWorld(){
+  if(!activeWorldName)return;
+  try{
+    const prev=WorldsApi.loadWorld(activeWorldName)||{name:activeWorldName,seed:SEED};
+    let mobs=[];
+    try{if(SIM&&typeof SIM.serialize==='function')mobs=SIM.serialize();else if(SIM&&Array.isArray(SIM.mobs))mobs=SIM.mobs.map(m=>({id:m.id,t:m.t,x:m.x,y:m.y,z:m.z,yaw:m.yaw,hp:m.hp,v:m.v||0}))}catch(e){}
+    WorldsApi.saveWorld(activeWorldName,Object.assign({},prev,{
+      seed:SEED,dayTick,edits:edits.slice(),mobs,savedAt:Date.now()
+    }));
+    WorldsApi.saveServer(activeWorldName,{name:activeWorldName,seed:SEED,requirePassword,edits:edits.slice(),dayTick,mobs,savedAt:Date.now()});
+  }catch(e){log('Kayıt hatası: '+e.message)}
+}
 const CFG_PATH=path.join(__dirname,'gorseller','gorseller.json');let CFG={},cfgM=0,cfgChk=0;
 // gorseller.json düzenleyiciden kaydedilince sunucu yeniden başlatılmadan okunur (en çok 2 sn'de bir dosya zamanına bakılır)
 function cfgNow(){const t=Date.now();if(t-cfgChk<2000&&cfgM)return CFG;cfgChk=t;try{const m=fs.statSync(CFG_PATH).mtimeMs;if(m!==cfgM){CFG=JSON.parse(fs.readFileSync(CFG_PATH,'utf8'));cfgM=m;const e=EsyaLib.validate(CFG);if(e.length)log('[UYARI] gorseller.json eşya doğrulaması: '+e.slice(0,5).join(' | '))}}catch(e){}return CFG}
@@ -22,7 +81,7 @@ const REASON={envanter_dolu:'Envanter dolu: sıvı alınamadı',sivi_izinli_degi
 const configuredStartTick=Number(cfgNow().dunya_ayarlari?.gun_dongusu?.baslangic);
 let dayTick=Number.isFinite(configuredStartTick)?configuredStartTick:1000,lastDayAt=Date.now(),sleepDoneAt=0,sleepSerial=0;
 const daySettings=()=>{const d=cfgNow().dunya_ayarlari?.gun_dongusu||{};return {tps:Math.max(1,Math.min(200,Number(d.tick_saniye)||20)),len:Math.max(1200,Math.min(240000,Number(d.gun_tick)||24000))}};
-const players={},chat=[],chests={},edits=[],lastInfo={},MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.png':'image/png','.json':'application/json'};let port=0,closing=false;const tps={};let tpN=0;
+const players={},chat=[],chests={},edits=[],lastInfo={},MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.gif':'image/gif','.svg':'image/svg+xml','.mp3':'audio/mpeg','.ogg':'audio/ogg','.wav':'audio/wav','.json':'application/json; charset=utf-8'};let port=0,closing=false;const tps={};let tpN=0;
 // Işınlanma yalnızca sunucu komutu/ölme ile olur; istemci onaylayana (ack) kadar tekrar gönderilir.
 function teleport(id,x,y,z){const pl=players[id];if(!pl)return;pl.x=x;pl.y=y;pl.z=z;tps[id]={x,y,z,n:++tpN}}
 function respawnP(id,msg){const v=players[id];if(!v||v.dead)return;delete v.sleep;sleepDoneAt=0;say('Sunucu',msg);v.health=0;v.dead=true} // ölü: istemci ölüm ekranını gösterir, 'respawn' eylemini bekler
@@ -98,6 +157,7 @@ function command(id,text){
  if(line==='/list'){listCmd(id,parts[0]);return}
  const owner=adminId&&players[adminId]&&Date.now()-(players[adminId].t||0)<4000;
  if(!owner){say('Sunucu','Bu sunucuda admin bulunmadığı için komutlar kullanılamaz.');return}
+ if(line==='/time'){if(!p.admin){tell(id,'Bu komutu kullanmak için admin olmalısın.');return}const a=parts.map(x=>String(x).toLowerCase()),times={day:1000,moon:6000,night:13000,midnight:18000},labels={day:'Sabah',moon:'Öğlen',night:'Gece',midnight:'Gece yarısı'};if(a[0]!=='set'||!Object.prototype.hasOwnProperty.call(times,a[1])){tell(id,'Kullanım: /time set day | moon | night | midnight');return}dayTick=times[a[1]]%daySettings().len;say('Sunucu',`${p.name} oyun zamanını ${labels[a[1]]} olarak ayarladı.`);return}
  if(MOD_CMDS.includes(line)){if(!p.admin){tell(id,'Bu komutu kullanmak için admin olmalısın.');return}modCommand(id,line,String(text).trim().slice(line.length).trim());return}
  const raw=cfgNow().komutlar,defs=raw&&typeof raw==='object'?raw:DEFAULT_COMMANDS;
  const entry=Object.values(defs).find(v=>String(v?.satir||v?.cagirma_satiri||'').trim().split(/\s+/)[0].toLowerCase()===line);
@@ -163,8 +223,18 @@ const now=Date.now();
  if(closing)return {kick:true};
  const owns=local&&q.ownerKey===OWNER_TOKEN,dev=devOf(req,q),ip=clientIp(req);
  if(q.id){if(kicked[q.id])return kicked[q.id];const b=!owns&&findBan(ip,local,dev,String(q.name||'').trim().slice(0,16));if(b){delete players[q.id];return banReply(b,req)}}
- if(q.id){const id=String(q.id),old=players[id];if(old&&now-old.t>4000)delete old.sleep;const name=String(q.name||'Oyuncu').trim().slice(0,16)||'Oyuncu';if(tps[id]&&Number(q.ack)>=tps[id].n)delete tps[id];const tp=tps[id];players[id]={...(old||{}),name,x:tp?tp.x:(old?.sleep?old.x:Number(q.x)||0),y:tp?tp.y:(old?.sleep?old.y:Number(q.y)||0),z:tp?tp.z:(old?.sleep?old.z:Number(q.z)||0),yaw:Number(q.yaw)||0,pitch:Number(q.pitch)||0,swg:Number(q.swg)||0,health:old?.health??20,t:now,held:q.held||0};const PL=players[id];Object.assign(PL,{dev,ip,local,host:String(req.headers.host||'')});PL.sel=Math.max(0,Math.min(8,(+q.sel)|0));
- if(!old)PL.cr=false; // oyun modu yalnızca sunucunun admin komutuyla değiştirilir
+ if(q.id){const id=String(q.id),old=players[id];if(old&&now-old.t>4000)delete old.sleep;const name=String(q.name||'Oyuncu').trim().slice(0,16)||'Oyuncu';
+ // Hesap doğrulama (şifre isteniyorsa isim+şifre, değilse isim)
+ if(!old){
+   const auth=WorldsApi.authPlayer(name,q.password||'',requirePassword);
+   if(!auth.ok)return {kick:true,reason:auth.msg||'Giriş reddedildi'};
+   q._restored=auth.data||null;
+ }
+ if(tps[id]&&Number(q.ack)>=tps[id].n)delete tps[id];const tp=tps[id];
+ const rest=q._restored;
+ players[id]={...(old||{}),name,x:tp?tp.x:(old?.sleep?old.x:(rest?rest.x:Number(q.x)||0)),y:tp?tp.y:(old?.sleep?old.y:(rest?rest.y:Number(q.y)||0)),z:tp?tp.z:(old?.sleep?old.z:(rest?rest.z:Number(q.z)||0)),yaw:Number(q.yaw)||(rest?rest.yaw:0)||0,pitch:Number(q.pitch)||(rest?rest.pitch:0)||0,sneak:!!q.sneak,swg:Number(q.swg)||0,health:old?.health??(rest&&rest.health!=null?rest.health:20),t:now,held:q.held||0};const PL=players[id];Object.assign(PL,{dev,ip,local,host:String(req.headers.host||'')});PL.sel=Math.max(0,Math.min(8,(+q.sel)|0));
+ if(!old){PL.cr=!!(rest&&rest.cr);if(rest&&Array.isArray(rest.inv))PL.inv=rest.inv;if(rest&&Array.isArray(rest.arm))PL.arm=rest.arm;PL._spawnRestored=!!rest}
+ // oyun modu yalnızca sunucunun admin komutuyla değiştirilir (ilk girişte kayıtlı creative hariç)
  const cur=players[adminId];
  if(local&&q.ownerKey===OWNER_TOKEN&&(adminId===id||!cur||now-cur.t>4000)){if(adminId!==id)log(`[ADMIN] ${name} sunucu sahibi olarak doğrulandı`);adminId=id}
  PL.admin=adminId===id||ops.has(opKey(PL));
@@ -189,7 +259,7 @@ const now=Date.now();
  for(const a of q.actions||[])if(q.id&&players[String(q.id)])mobAct(String(q.id),a,players[String(q.id)]);
  for(const[id,p]of Object.entries(players))if(now-p.t>12000){say('Sunucu',`${p.name} Oyundan Ayrıldı`);delete players[id];delete tps[id]}
  const active=Object.values(players).filter(p=>now-p.t<4000&&!p.dead),allSleeping=active.length>0&&active.every(p=>p.sleep);if(allSleeping){if(!sleepDoneAt)sleepDoneAt=now;if(now-sleepDoneAt>=5000){const ds=daySettings();dayTick=1000;for(const p of active)delete p.sleep;sleepDoneAt=0;sleepSerial++;}}else sleepDoneAt=0;
- const since=Math.max(0,Number(q.since)||0),result={kb:takeKb(q.id),seed:SEED,dayTick,sleepSerial,sleeping:!!players[q.id]?.sleep,mobs:SIM?SIM.list(players[q.id]):[],give:take(q.id),deaths:players[q.id]?.deaths||0,players:pubPlayers(),inv:players[q.id]?.pend||[],wv:players[q.id]?.wv||0,notes:takeNotes(q.id),chat:chatFor(q.cs,q.id),ct:chatTotal,health:players[q.id]?.health??20,dead:!!players[q.id]?.dead,admin:!!players[q.id]?.admin,cr:!!players[q.id]?.cr,items:itemsFor(players[q.id]),...(Number(q.cv)===chestVer?{}:{chests}),cv:chestVer,edits:edits.slice(since),n:edits.length,tp:tps[q.id]||null};return result
+ const since=Math.max(0,Number(q.since)||0),result={kb:takeKb(q.id),seed:SEED,dayTick,sleepSerial,sleeping:!!players[q.id]?.sleep,mobs:SIM?SIM.list(players[q.id]):[],give:take(q.id),deaths:players[q.id]?.deaths||0,players:pubPlayers(),inv:players[q.id]?.pend||[],wv:players[q.id]?.wv||0,notes:takeNotes(q.id),chat:chatFor(q.cs,q.id),ct:chatTotal,health:players[q.id]?.health??20,dead:!!players[q.id]?.dead,admin:!!players[q.id]?.admin,commandReady:!!(adminId&&players[adminId]&&now-(players[adminId].t||0)<4000),cr:!!players[q.id]?.cr,items:itemsFor(players[q.id]),...(Number(q.cv)===chestVer?{}:{chests}),cv:chestVer,edits:edits.slice(since),n:edits.length,tp:tps[q.id]||null};return result
 }
 
 function handler(req,res){
@@ -206,10 +276,36 @@ if(req.method==='OPTIONS'){res.end();return}
    res.setHeader('Content-Type',api?'application/json':'text/html; charset=utf-8');res.end(api?JSON.stringify(banReply(b,req)):banPage(b.reason,req.headers.host||''));return}}
  if(PUBLIC&&req.method==='POST'&&req.url==='/__auth'){authRoute(req,res);return}
  if(!authed(req)){res.statusCode=401;if(req.url==='/info'||req.url==='/sync'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({auth:true}))}else{res.setHeader('Content-Type','text/html; charset=utf-8');res.setHeader('Cache-Control','no-store');res.end(LOGIN)}return}
- if(req.url==='/info'){res.end(JSON.stringify({seed:SEED,urls:ips().map(i=>`http://${i}:${port}`)}));return}
+ if(req.url==='/info'){res.end(JSON.stringify({seed:SEED,urls:ips().map(i=>`http://${i}:${port}`),world:activeWorldName||null,requirePassword:!!requirePassword,ready:!!worldReady}));return}
  if(req.method==='POST'&&req.url==='/sync'){let body='';req.on('data',d=>{body+=d;if(body.length>5e6)req.destroy()});req.on('end',()=>{let q={};try{q=JSON.parse(body)}catch{}const out=syncCore(q,isLocal(req),req);res.setHeader('Content-Type','application/json');res.end(JSON.stringify(out))});return}
+ // --- Dünya / sunucu kayıt API ---
+ let urlPath;try{urlPath=decodeURIComponent((req.url||'/').split('?')[0])}catch{res.statusCode=400;res.end();return}
+ if(urlPath.startsWith('/api/worlds')){
+   // Kurulum (setup) ve yerel: herkese; PUBLIC'te sadece yerel veya kimliği doğrulanmış
+   if(PUBLIC&&!isLocal(req)&&!authed(req)){res.statusCode=401;res.end(JSON.stringify({ok:false,msg:'Yetkisiz'}));return}
+   WorldsApi.handle(req,res,urlPath);return}
+ if(urlPath==='/api/setup'&&req.method==='POST'&&isLocal(req)){
+   let body='';req.on('data',d=>{body+=d});req.on('end',()=>{
+     let q={};try{q=JSON.parse(body)}catch{res.statusCode=400;res.end(JSON.stringify({ok:false,msg:'JSON'}));return}
+     try{
+       const name=WorldsApi.safe(q.name);if(!name){res.statusCode=400;res.end(JSON.stringify({ok:false,msg:'Dünya ismi zorunlu'}));return}
+       requirePassword=!!q.requirePassword;
+       let data=WorldsApi.loadWorld(name);
+       if(!data){
+         data=WorldsApi.createWorld(name,q.seed);
+       }
+       applyWorldData(data);
+       WorldsApi.saveServer(name,{name,seed:SEED,requirePassword,edits:edits.slice(),dayTick,savedAt:Date.now()});
+       worldReady=true;activeWorldName=name;
+       const ownerUrl=`http://localhost:${port}/?__owner=${OWNER_TOKEN}`;
+       res.setHeader('Content-Type','application/json');
+       res.end(JSON.stringify({ok:true,ownerUrl,seed:SEED,name,requirePassword}));
+       log(`[DÜNYA] "${name}" yüklendi (seed=${SEED}, şifre=${requirePassword?'açık':'kapalı'})`);
+     }catch(e){res.statusCode=400;res.end(JSON.stringify({ok:false,msg:String(e.message||e)}))}
+   });return}
+ if(urlPath==='/setup'||urlPath==='/setup.html'){
+   res.setHeader('Content-Type','text/html; charset=utf-8');res.end(SETUP_HTML);return}
  // --- Statik dosya sunumu (PUBLIC modda sıkı beyaz liste: sadece oyun istemcisinin ihtiyaç duyduğu dosyalar) ---
-let urlPath;try{urlPath=decodeURIComponent((req.url||'/').split('?')[0])}catch{res.statusCode=400;res.end();return}
 if(urlPath.includes('..')||urlPath.includes('\\')||urlPath.includes('\0')){res.statusCode=403;res.end();return}
 let file=path.normalize(path.join(__dirname,urlPath));
 if(file!==__dirname&&!file.startsWith(__dirname+path.sep)){res.statusCode=403;res.end();return}
@@ -221,10 +317,9 @@ if(PUBLIC){
     rel==='style.css' ||
     rel==='manifest.webmanifest' ||
     rel==='lib/three.min.js' ||
-    /^js\/(intro|gorsel|esya|world|mobs|net|icons|mobview|audio|main|ui)\.js$/.test(rel) ||
-    rel==='gorseller/gorseller.js' ||
+    /^js\/(intro|gorsel|esya|world|mobs|net|icons|mobview|audio|main|ui|worldsave|updater)\.js$/.test(rel) ||
     rel==='gorseller/gorseller.json' ||
-    /^gorseller\/.+\.png$/i.test(rel);
+    /^gorseller\/.+\.(?:png|jpe?g|webp|gif|mp3|ogg|wav|m4a|aac)$/i.test(rel);
   if(!allow){res.statusCode=404;res.end('404');return}
 }
 if(fs.existsSync(file)&&fs.statSync(file).isDirectory()){
@@ -245,12 +340,20 @@ function serveFile(req,res,file){let st;try{st=fs.statSync(file)}catch{res.statu
   if(req.headers['if-none-match']===c.etag){res.statusCode=304;res.end();return}
   if(c.gz&&/\bgzip\b/.test(req.headers['accept-encoding']||'')){res.setHeader('Content-Encoding','gzip');res.setHeader('Content-Length',c.gz.length);res.end(c.gz)}
   else{res.setHeader('Content-Length',c.d.length);res.end(c.d)}}
-// file:// (çift tıkla açma) modu için gorseller/gorseller.js paketini PNG + JSON dosyalarından yeniden üretir
-function paketYaz(){/* Görseller artık gorseller.json + gerçek PNG dosyalarından yüklenir. */}
-paketYaz();
 const srv=http.createServer(handler);let firstTry=true;
 srv.on('error',e=>{if(e.code==='EADDRINUSE')start();else log(e.message)});
-srv.on('listening',()=>{const ownerUrl=`http://localhost:${port}/?__owner=${OWNER_TOKEN}`;console.log('\n=== BELEJCRAFT SUNUCUSU ===');console.log(`Yönetici (yalnızca bu localhost sekmesi): ${ownerUrl}`);ips().forEach(i=>console.log(`Adres: http://${i}:${port}`));console.log('Sunucu konsolu: sohbet, oyuncu hareketleri ve savaş olayları burada görünür. Ctrl+C: kapat.\n');if(CLOUD){banner('(barındırıcının verdiği adres)');return}if(PUBLIC)startTunnel();exec((process.platform==='win32'?'start "" ':process.platform==='darwin'?'open ':'xdg-open ')+`\"${ownerUrl}\"`)});
+srv.on('listening',()=>{
+  const setupUrl=`http://localhost:${port}/setup`;
+  const ownerUrl=`http://localhost:${port}/?__owner=${OWNER_TOKEN}`;
+  console.log('\n=== BELEJCRAFT SUNUCUSU ===');
+  console.log(`Kurulum: ${setupUrl}`);
+  console.log(`Yönetici (kurulumdan sonra): ${ownerUrl}`);
+  ips().forEach(i=>console.log(`Adres: http://${i}:${port}`));
+  console.log('Sunucu konsolu: sohbet, oyuncu hareketleri ve savaş olayları burada görünür. Ctrl+C: kapat.\n');
+  if(CLOUD){banner('(barındırıcının verdiği adres)');return}
+  if(PUBLIC)startTunnel();
+  exec((process.platform==='win32'?'start "" ':process.platform==='darwin'?'open ':'xdg-open ')+`\"${setupUrl}\"`);
+});
 
 // ================= WEBSOCKET (bağımlılıksız) =================
 // HTTP yoklaması (saniyede 10 istek, her biri ayrı tünel gidiş-dönüşü) yerine tek kalıcı bağlantı. Aynı syncCore kullanılır.
@@ -284,19 +387,26 @@ srv.on('upgrade',(req,sock)=>{
 function start(){port=PUBLIC&&firstTry?(+process.env.PORT||25565):1024+Math.floor(Math.random()*8976);firstTry=false;srv.listen(port,'0.0.0.0')}
 log('[ADMIN] İlk localhost bağlantısı tek kullanımlık bağlantı anahtarıyla admin olabilir.');
 start();
-function stop(){if(closing)return;closing=true;for(const p of Object.values(players))say('Sunucu',`${p.name} Oyundan Ayrıldı`);log('Sunucu kapatılıyor.');try{tunnelProc&&tunnelProc.kill()}catch{}srv.close(()=>process.exit(0));setTimeout(()=>process.exit(0),1500)}process.on('SIGINT',stop);process.on('SIGTERM',stop);
+function stop(){if(closing)return;closing=true;try{persistActiveWorld()}catch{}for(const p of Object.values(players)){try{WorldsApi.savePlayerData(p.name,{x:p.x,y:p.y,z:p.z,yaw:p.yaw,pitch:p.pitch,inv:p.inv,arm:p.arm,health:p.health,cr:!!p.cr,sel:p.sel})}catch{}say('Sunucu',`${p.name} Oyundan Ayrıldı`)}log('Sunucu kapatılıyor.');try{tunnelProc&&tunnelProc.kill()}catch{}srv.close(()=>process.exit(0));setTimeout(()=>process.exit(0),1500)}process.on('SIGINT',stop);process.on('SIGTERM',stop);
+setInterval(()=>{if(!closing&&activeWorldName)try{persistActiveWorld()}catch{}},60000);
 
 // ---- Moblar: js/world.js + js/mobs.js ortak kodu sunucuda çalışır (herkes aynı hayvanları görür)
-const vm=require('vm'),give={};let SIM=null,evT=0,SEED=Math.floor(Math.random()*1e6),SPAWN={x:.5,y:40,z:.5};
+const vm=require('vm'),give={};let SIM=null,evT=0,SEED=Math.floor(Math.random()*1e6),SPAWN={x:.5,y:40,z:.5},simCtx=null,simSrc='';
 const take=id=>{const g=give[id]||[];delete give[id];return g};
-try{let gameCfg={};try{gameCfg=JSON.parse(fs.readFileSync(path.join(__dirname,'gorseller','gorseller.json'),'utf8'))}catch(e){}
-  const ctx=vm.createContext({Math,console,THREE:{},TILES:1,GORSEL:{cfg:gameCfg}});
-  const src=['world','mobs'].map(f=>fs.readFileSync(path.join(__dirname,'js',f+'.js'),'utf8')).join('\n');
-  SIM=vm.runInContext(src+';setSeed('+SEED+');new MobSim(new World())',ctx);SPAWN=vm.runInContext('findSpawn()',ctx);console.log('Dünya tohumu (her açılışta rastgele): '+SEED)}catch(e){console.log('Mob sistemi başlamadı:',e.message)}
+function reinitSim(seed){
+  SEED=Number.isFinite(+seed)?Math.floor(+seed):Math.floor(Math.random()*1e6);
+  let gameCfg={};try{gameCfg=JSON.parse(fs.readFileSync(path.join(__dirname,'gorseller','gorseller.json'),'utf8'))}catch(e){}
+  simCtx=vm.createContext({Math,console,THREE:{},TILES:1,GORSEL:{cfg:gameCfg}});
+  if(!simSrc)simSrc=['world','mobs'].map(f=>fs.readFileSync(path.join(__dirname,'js',f+'.js'),'utf8')).join('\n');
+  SIM=vm.runInContext(simSrc+';setSeed('+SEED+');new MobSim(new World())',simCtx);
+  SPAWN=vm.runInContext('findSpawn()',simCtx);
+  log('Dünya tohumu: '+SEED);
+}
+try{reinitSim(SEED)}catch(e){console.log('Mob sistemi başlamadı:',e.message)}
 setInterval(()=>{if(closing)return;const now=Date.now(),dt=Math.min(.25,Math.max(0,(now-lastDayAt)/1000));lastDayAt=now;const ds=daySettings();dayTick=(dayTick+dt*ds.tps)%ds.len;},50);
 setInterval(()=>{if(!SIM||closing)return;const now=Date.now(),ps=Object.entries(players).filter(([,p])=>now-p.t<4000).map(([id,p])=>({id,x:p.x,y:p.y,z:p.z,cr:!!p.cr}));if(++itT>200){itT=0;const t=Date.now();ITEMS_S=ITEMS_S.filter(it=>t-it.t0<300000)}
   if(ps.length){SIM.night=dayTick>=12542&&dayTick<23460;SIM.step(.05,ps);for(const b of SIM.booms)boomS(b);for(const a of SIM.attacks||[]){const v=players[a.playerId];if(!v||v.dead||v.cr)continue;const m=SIM.mobs.find(x=>x.id===a.mobId);if(m)knock(v,v.x-m.x,v.z-m.z);hurtP(a.playerId,armorCut(v,a.damage),'Bir canlı tarafından öldürüldün.')}if(++evT>100){evT=0;SIM.w.evict(ps.map(p=>[Math.floor(p.x/16),Math.floor(p.z/16)]),16)}}},50);
-function pubPlayers(){const o={};for(const[k,v]of Object.entries(players))o[k]={name:v.name,x:r2(v.x),y:r2(v.y),z:r2(v.z),yaw:r2(v.yaw),pitch:r2(v.pitch),swg:v.swg,health:v.health,held:v.held,arm:v.arm,dead:v.dead,deaths:v.deaths,sleep:!!v.sleep,t:v.t};return o}
+function pubPlayers(){const o={};for(const[k,v]of Object.entries(players))o[k]={name:v.name,x:r2(v.x),y:r2(v.y),z:r2(v.z),yaw:r2(v.yaw),pitch:r2(v.pitch),sneak:!!v.sneak,swg:v.swg,health:v.health,held:v.held,arm:v.arm,dead:v.dead,deaths:v.deaths,sleep:!!v.sleep,t:v.t};return o}
 function armorCut(v,dmg){const c=cfgNow(),pts=(v.arm||[]).reduce((t,a)=>t+(a?Number(EsyaLib.rec(c,a[0])?.zirh_puan)||0:0),0);return Math.max(.5,dmg*(1-Math.min(.8,pts*.04)))}
 // (dx,dz): vuruş yönü. İstemci bir sonraki yanıtta uygular.
 function knock(v,dx,dz){const l=Math.hypot(dx,dz);if(v&&!v.dead&&l>.001)v.kb={x:dx/l*8,y:6,z:dz/l*8}}

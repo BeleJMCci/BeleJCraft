@@ -26,15 +26,52 @@ window.BJ_EDITOR_LAUNCH=!!(q.has('edit')&&key&&saved&&key===saved);if(window.BJ_
 <label>Buton <select id="me-sel"></select></label><label>Görünür <input type="checkbox" id="me-vis"></label>
 <label>Boyut <input type="range" id="me-size" min="30" max="260"></label><label>Şeffaflık <input type="range" id="me-alpha" min="15" max="100"></label>
 <div class="row"><button id="me-reset">Sıfırla</button><button id="me-done">Bitti</button></div></div>
-<div id="station" hidden></div><div id="cinw"><input id="cin" maxlength="200" placeholder="Mesaj veya /tp ..."></div>
+<div id="station" hidden></div><div id="cinw"><div id="cmd-suggestions" role="listbox" aria-label="Komut önerileri" hidden></div><input id="cin" maxlength="200" autocomplete="off" spellcheck="false" placeholder="Mesaj veya /tp ..."></div>
 <div id="menu"><h1>BeleJCraft</h1>
 <div class="p" id="m-main"><button data-go="m-start">Başla</button><button data-go="m-set">Ayarlar</button><button id="b-quit">Çık</button><small id="kick" style="color:#f88"></small></div>
-<div class="p" id="m-start"><button id="b-single">Tek Kişilik</button><button data-go="m-online">Online</button><button data-go="m-main">Geri</button></div>
-<div class="p" id="m-online"><small id="srv"></small><input id="nm" placeholder="Takma ad"><input id="addr" placeholder="http://IP:PORT"><button id="b-join">Katıl</button><button data-go="m-start">Geri</button><small id="err"></small></div>
+<div class="p" id="m-start"><button data-go="m-worlds">Tek Kişilik</button><button data-go="m-online">Online</button><button data-go="m-main">Geri</button></div>
+<div class="p" id="m-worlds">
+  <h3 class="mc-title">Dünya Seç</h3>
+  <div id="world-list" class="world-list mc-world-list" tabindex="0"></div>
+  <div class="mc-world-actions">
+    <button id="b-world-play" class="mc-primary" disabled>Dünyayı Oyna</button>
+    <button id="b-world-new" data-go="m-world-new">Yeni Dünya Oluştur</button>
+  </div>
+  <div class="mc-world-actions secondary">
+    <button id="b-world-edit" disabled>Düzenle</button>
+    <button id="b-world-del" class="danger" disabled>Sil</button>
+    <label class="file-btn mc-file">Yükle<input type="file" id="b-world-import" accept="application/json,.json" hidden></label>
+    <button id="b-world-export" disabled>Dışa Aktar</button>
+    <button data-go="m-start">İptal</button>
+  </div>
+  <small id="world-msg"></small>
+</div>
+<div class="p" id="m-world-new">
+  <h3 class="mc-title">Yeni Dünya Oluştur</h3>
+  <label class="mc-field">Dünya Adı<input id="wn-name" maxlength="64" placeholder="Yeni Dünya" autocomplete="off"></label>
+  <label class="mc-field">Seed <span class="hint">(boş = rastgele)</span><input id="wn-seed" placeholder="" inputmode="numeric" autocomplete="off"></label>
+  <div class="mc-world-actions">
+    <button id="b-world-create" class="mc-primary">Dünyayı Oluştur</button>
+    <button data-go="m-worlds">İptal</button>
+  </div>
+  <small id="wn-msg"></small>
+</div>
+<div class="p" id="m-world-edit">
+  <h3 class="mc-title">Dünyayı Düzenle</h3>
+  <label class="mc-field">Dünya Adı<input id="we-name" maxlength="64" autocomplete="off"></label>
+  <div class="mc-world-actions">
+    <button id="b-world-rename" class="mc-primary">Kaydet</button>
+    <button data-go="m-worlds">İptal</button>
+  </div>
+  <small id="we-msg"></small>
+</div>
+<div class="p" id="m-online"><small id="srv"></small><input id="nm" placeholder="Takma ad"><input id="pw" type="password" placeholder="Şifre (sunucu isterse)"><input id="addr" placeholder="http://IP:PORT"><button id="b-join">Katıl</button><button data-go="m-start">Geri</button><small id="err"></small></div>
 <div class="p" id="m-set"><label>Görüş mesafesi <input id="s-rd" type="range" min="2" max="10"></label><label>Fare hassasiyeti <input id="s-se" type="range" min="1" max="6" step=".1"></label><label>FOV <input id="s-fv" type="range" min="60" max="110"></label><label>Müzik sesi <span id="s-music-val">100</span>% <input id="s-music" type="range" min="0" max="100" value="100"></label><label><input id="s-mobile" type="checkbox"> Mobil kontroller</label><label><input id="s-autojump" type="checkbox"> Otomatik zıplama</label><button id="b-mode"></button><button id="b-keys" data-go="m-keys">Tuş Atamaları</button><button id="b-mobedit">Mobil Kontrolleri Düzenle</button><button id="b-movetype"></button><button data-go="back">Geri</button></div>
 <div class="p" id="m-keys"><h3>Tuş Atamaları</h3><small>Değiştirmek için bir satıra tıkla, sonra yeni tuşa bas (veya fare tuşuna tıkla). İptal: Esc</small><div id="keylist"></div><button id="b-keyreset">Varsayılana Sıfırla</button><button data-go="m-set">Geri</button></div>
 <div class="p" id="m-pause"><button id="b-res">Devam Et</button><button data-go="m-set">Ayarlar</button><button id="b-export-struct" hidden>Yapıyı İndir</button><button id="b-exit">Ana Menü</button></div>
 <small id="help"></small><div class="copy">Oyunun Resmi Sürümü Mojang'a Aittir</div></div>
 <script src="lib/three.min.js"></script>
+<script src="gorseller/gorseller.local.js"></script>
+<script src="gorseller/gorseller.data.js"></script>
 <script src="js/gorsel.js"></script>
 </body></html>

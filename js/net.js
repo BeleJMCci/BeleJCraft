@@ -6,7 +6,7 @@ const Net = {
     const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#1b1b1b;color:#eee;font:18px system-ui;white-space:pre-wrap;padding:24px';
     d.textContent='BeleJCraft Sunucudan Atılma Nedeni:\nSebep: '+b.reason+'\nSunucu Bilgileri: '+b.server;document.body.replaceChildren(d);
     let n=0;const base=this.base;setInterval(()=>fetch(base+'/info').then(()=>n=0).catch(()=>{if(++n>1)d.textContent=''}),2000)},
-  msgs:[], actions:[], mobs:[], health:20, dead:false, since:0, out:[], tpN:0, token:'', chatSeen:new Set(), wvAck:0, lastInv:'',
+  msgs:[], actions:[], mobs:[], health:20, dead:false, commandReady:false, since:0, out:[], tpN:0, token:'', chatSeen:new Set(), wvAck:0, lastInv:'',
   // Aktarım: önce WebSocket (tek kalıcı bağlantı), olmazsa zaman aşımlı HTTP. Takılan istek artık oyunu sonsuza dek kilitlemez.
   async post(data) {
     if(this.ws&&this.ws.readyState===1){
@@ -34,8 +34,8 @@ const Net = {
   },
   wsRetry() { const n=Date.now(); if(this.wsTry&&n-this.wsTry<8000)return; this.wsTry=n; if(this.on&&!this.ws)this.wsOpen(); },
   hdr(json) { const h={}; if(json)h['Content-Type']='application/json'; if(this.token)h['X-Auth']=this.token; return h; },
-  async join(base,name) {
-    this.base=base.replace(/\/$/,''); this.name=name.trim();
+  async join(base,name,password) {
+    this.base=base.replace(/\/$/,''); this.name=name.trim(); this.password=password||'';
     if(!this.name) throw Error('İsim zorunlu');
     // Şifreli (internet) sunucu: gerekirse 20 karakterlik şifre sorulur
     const pr=await fetch(this.base+'/info',{headers:this.hdr()});
@@ -59,7 +59,7 @@ const Net = {
       // Envanter anlık görüntüsü yalnızca değişince gönderilir; sunucu dayanıklılığı/sıvı işlemlerini bu yansıma üzerinde DOĞRULAR.
       const inv=slots.map(s=>s?[s.id,s.n,s.d||0]:0),invStr=JSON.stringify(inv),sendInv=invStr!==this.lastInv,chStr=JSON.stringify(storage);
       const arm=armorSlots.map(s=>s?[s.id,s.n,s.d||0]:0);
-      const r=await this.post({id:this.id,name:this.name,x:P.x,y:P.y,z:P.z,yaw:P.yaw,pitch:P.pitch,swg:swingSeq,held:held(),say,actions,edits:out,since:this.since,...(chStr!==this.lastCh?{chests:storage}:{}),cv:this.cv,cs:this.cs,ack:this.tpN,sel,cr:creative,wv:this.wvAck,ownerKey:this.ownerKey,dev:this.dev,...(sendInv?{inv}:{}),arm});
+      const r=await this.post({id:this.id,name:this.name,x:P.x,y:P.y,z:P.z,yaw:P.yaw,pitch:P.pitch,sneak:sneakHeld(),swg:swingSeq,held:held(),say,actions,edits:out,since:this.since,...(chStr!==this.lastCh?{chests:storage}:{}),cv:this.cv,cs:this.cs,ack:this.tpN,sel,cr:creative,wv:this.wvAck,ownerKey:this.ownerKey,dev:this.dev,password:this.password||'',...(sendInv?{inv}:{}),arm});
       if(sendInv)this.lastInv=invStr;this.lastCh=chStr;
       this.handle(r);
     } catch(e) { this.out=out.concat(this.out); this.msgs=say.concat(this.msgs); this.actions=actions.concat(this.actions); }
@@ -69,7 +69,7 @@ const Net = {
     if(r.seed!==undefined&&r.seed!==SEED)resetWorld(r.seed);
     if(r.ban){this.banned(r.ban);return;}
     if(r.kick){if(r.warn){try{sessionStorage.bj_warn=r.warn}catch(e){}}clearInterval(this.iv);this.on=false;try{this.ws&&this.ws.close()}catch(e){}document.exitPointerLock();try{if(r.reason)sessionStorage.kick=r.reason}catch(e){}location.reload();return;}
-    this.admin=!!r.admin;
+    this.admin=!!r.admin;this.commandReady=!!r.commandReady;
     if(typeof r.cr==='boolean'&&creative!==r.cr){creative=r.cr;if(!creative)P.fly=false;modeTxt();apply();drawHot();hud();}
     if(Number.isFinite(r.dayTick)){worldTicks=r.dayTick;dayNightTick(0)}if(Number.isFinite(r.sleepSerial)&&r.sleepSerial>this.sleepSerial){this.sleepSerial=r.sleepSerial;sleeping=false;sleepTimer=0;sleepTarget=null;toast('Sabah oldu!')}else if(sleeping&&r.sleeping===false){sleeping=false;sleepTimer=0;sleepTarget=null;toast('Yatakta uyuyamadın. Gece olduğundan ve yatağın yerinde olduğundan emin ol.')} this.health=r.health??20; this.since=r.n??this.since;this.mobs=r.mobs||[];if(r.itemMeta&&typeof r.itemMeta==='object')window._itemMeta=Object.assign(window._itemMeta||{},r.itemMeta);
     (r.give||[]).forEach(g=>{const i=g[0],n=g[1],d=g[2],free=g[3];if(free){window._itemMeta=window._itemMeta||{};window._itemMeta[i]=Object.assign(window._itemMeta[i]||{},{free:true})}addItem(i,n,d)});this.dead=!!r.dead;if(!this.dead)rspPend=false;syncItems(r.items||[]);if(r.deaths!==undefined){if(this.deaths!==undefined&&r.deaths>this.deaths)onRespawn();this.deaths=r.deaths}
@@ -97,7 +97,7 @@ const Net = {
       // Ölü oyuncu: yeniden doğana kadar model ve locator göstergesi gizli kalır.
       if(o.dead){m.visible=false;d.style.display='none';continue}else{m.visible=true;d.style.display='';}
       const u=m.userData,now=performance.now(),dt=Math.min(.1,Math.max(.001,(now-(u.lt||now))/1000));u.lt=now;
-      const px=m.position.x,pz=m.position.z;m.position.lerp(new THREE.Vector3(o.x,o.y,o.z),.35);m.rotation.y=o.yaw;
+      const px=m.position.x,pz=m.position.z;m.position.lerp(new THREE.Vector3(o.x,o.y,o.z),.35);m.rotation.y=o.yaw;m.scale.y=o.sneak?.72:1;
       const spd=Math.min(8,Math.hypot(m.position.x-px,m.position.z-pz)/dt);
       if(o.swg!==undefined&&o.swg!==u.swg){if(u.swg!==undefined)u.st=0;u.swg=o.swg}
       let sw=-1;if(u.st>=0){u.st+=dt/.32;if(u.st>=1)u.st=-1;sw=u.st}

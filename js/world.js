@@ -186,14 +186,14 @@ class World{
   get(x,y,z){if(y<0)return 0;if(y>=H)return 0;return this.chunk(x>>4,z>>4)[((x&15)*H+y)*CS+(z&15)]}
   set(x,y,z,id){if(y<0||y>=H)return;const c=this.chunk(x>>4,z>>4);c[((x&15)*H+y)*CS+(z&15)]=id;c.dirty=1;if(id==26&&typeof fireSet=='function')fireSet(x,y,z);if(id&&y>c.maxY)c.maxY=y}
   build(cx,cz){
-    const mk=()=>({p:[],u:[],c:[],i:[],n:0}),A=mk(),W=mk(),SY=mk(),D=[],top=Math.min(H,this.chunk(cx,cz).maxY+2);
+    const mk=()=>({p:[],u:[],c:[],i:[],t:[],n:0}),A=mk(),W=mk(),SY=mk(),D=[],top=Math.min(H,this.chunk(cx,cz).maxY+2);
     const light=buildLight(this,cx,cz),S=CS+2;
     const li=(x,y,z)=>{x=Math.max(-1,Math.min(CS,x));y=Math.max(0,Math.min(H-1,y));z=Math.max(-1,Math.min(CS,z));return light[((x+1)*H+y)*S+(z+1)]};
     // 0 → koyu mağara (ama yüz tamamen yutulmasın), 15 → tam
     const lm=v=>.265+.735*(v/15); // maks. karanlık azaltıldı
     // Yatak: iki hücrelik (37 baş, 38 ayak) alçak geometri. Yön komşu parçadan çıkarılır;
     // bu nedenle yön ayrıca dünya kayıt formatına ihtiyaç duymadan korunur.
-    const bedTile=(BLOCK_TILES[37]||[0])[0],bedUV=GORSEL.UV[bedTile]||GORSEL.UV[0];
+    const bedTile=(BLOCK_TILES[37]||[0])[0];
     const bedBox=(x,y,z,w,h,d,shade)=>{
       const faces=[
         [[x,y,z+d],[x+w,y,z+d],[x+w,y+h,z+d],[x,y+h,z+d]],
@@ -204,7 +204,7 @@ class World{
         [[x+w,y,z+d],[x+w,y,z],[x+w,y+h,z],[x+w,y+h,z+d]]
       ];
       const sh=[.82,.72,1,.55,.7,.7];
-      for(let f=0;f<6;f++){const vs=faces[f],base=A.n;vs.forEach((v,i)=>{A.p.push(v[0],v[1],v[2]);const c=shade*sh[f];A.c.push(c,c,c);A.u.push(i===0||i===3?bedUV[0]:bedUV[1],i<2?bedUV[2]:bedUV[3])});A.i.push(base,base+1,base+2,base,base+2,base+3);A.n+=4}
+      for(let f=0;f<6;f++){const vs=faces[f],base=A.n;vs.forEach((v,i)=>{A.p.push(v[0],v[1],v[2]);const c=shade*sh[f];A.c.push(c,c,c);A.u.push(i===0||i===3?0:1,i<2?0:1)});A.i.push(base,base+1,base+2,base,base+2,base+3);A.t.push(bedTile);A.n+=4}
     };
     for(let lx=0;lx<CS;lx++)for(let lz=0;lz<CS;lz++)for(let y=0;y<top;y++){
       const wx=cx*CS+lx,wz=cz*CS+lz,b=this.get(wx,y,wz);if(!b)continue;if(b==20||b==21){D.push([lx,y,lz,b]);continue}
@@ -227,22 +227,24 @@ class World{
         }
         continue;
       }
-      if(b==26||b==27){const tid=BLOCK_TILES[b][0],UVT=GORSEL.UV[tid]||GORSEL.UV[0],u0=UVT[0],u1=UVT[1],v0=UVT[2],v1=UVT[3],fl=lm(Math.max(li(lx,y,lz),blockLight(b)));
+      if(b==26||b==27){const tid=BLOCK_TILES[b][0],fl=lm(Math.max(li(lx,y,lz),blockLight(b)));
         for(const q of[[[0,0,0],[1,0,1],[1,1,1],[0,1,0]],[[1,0,0],[0,0,1],[0,1,1],[1,1,0]]])for(const rev of[0,1]){const vs=rev?[q[1],q[0],q[3],q[2]]:q;
-          vs.forEach((v,i)=>{A.p.push(lx+v[0],y+v[1],lz+v[2]);A.c.push(fl,fl,fl);const L=rev?(i==1||i==2):(i==0||i==3);A.u.push(L?u0:u1,i<2?v0:v1)});
-          A.i.push(A.n,A.n+1,A.n+2,A.n,A.n+2,A.n+3);A.n+=4}
+          vs.forEach((v,i)=>{A.p.push(lx+v[0],y+v[1],lz+v[2]);A.c.push(fl,fl,fl);const L=rev?(i==1||i==2):(i==0||i==3);A.u.push(L?0:1,i<2?0:1)});
+          A.i.push(A.n,A.n+1,A.n+2,A.n,A.n+2,A.n+3);A.t.push(tid);A.n+=4}
         continue}const o=b==18?W:semiBlok(b)?SY:A;
       for(let f=0;f<6;f++){const[d,vs,sh]=FACES[f];
         const nb=this.get(wx+d[0],y+d[1],wz+d[2]);if(nb&&!(transparentBlock(nb)&&!(b==nb&&(b==9||b==18))))continue;
-        const bt=BLOCK_TILES[b],t=f==2?bt[1]:f==3?bt[2]:f==4&&bt[3]!=null?bt[3]:bt[0],UVT=GORSEL.UV[t]||GORSEL.UV[0],u0=UVT[0],u1=UVT[1],v0=UVT[2],v1=UVT[3];
+        const bt=BLOCK_TILES[b],t=f==2?bt[1]:f==3?bt[2]:f==4&&bt[3]!=null?bt[3]:bt[0];
         // Dış hücre ışığı (kenar dahil); blok hücresiyle max → chunk kenarı / hatalı 0 yok
         const outL=lm(Math.max(li(lx+d[0],y+d[1],lz+d[2]),li(lx,y,lz)));
-        vs.forEach((v,i)=>{const s=sh*vertAO(this,wx,y,wz,d,v)*outL;o.p.push(lx+v[0],y+v[1],lz+v[2]);o.c.push(s,s,s);o.u.push(i==0||i==3?u0:u1,i<2?v0:v1)});
-        o.i.push(o.n,o.n+1,o.n+2,o.n,o.n+2,o.n+3);o.n+=4}
+        vs.forEach((v,i)=>{const s=sh*vertAO(this,wx,y,wz,d,v)*outL;o.p.push(lx+v[0],y+v[1],lz+v[2]);o.c.push(s,s,s);o.u.push(i==0||i==3?0:1,i<2?0:1)});
+        o.i.push(o.n,o.n+1,o.n+2,o.n,o.n+2,o.n+3);o.t.push(t);o.n+=4}
     }
-    const mg=o=>{const g=new THREE.BufferGeometry();
+    const mg=o=>{const g=new THREE.BufferGeometry(),by=new Map();
+      for(let f=0;f<o.t.length;f++){const t=o.t[f]??0;if(!by.has(t))by.set(t,[]);by.get(t).push(...o.i.slice(f*6,f*6+6))}
+      const indices=[];for(const[t,arr]of by){const start=indices.length;indices.push(...arr);g.addGroup(start,arr.length,t)}
       g.setAttribute('position',new THREE.Float32BufferAttribute(o.p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(o.u,2));
-      g.setAttribute('color',new THREE.Float32BufferAttribute(o.c,3));g.setIndex(o.i);return g};
+      g.setAttribute('color',new THREE.Float32BufferAttribute(o.c,3));g.setIndex(indices);return g};
     return[mg(A),mg(W),D,mg(SY)];
   }
 }

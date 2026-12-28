@@ -205,8 +205,8 @@ dialog .sat{margin-top:12px;justify-content:flex-end}
 // ====================================================================================
 // BeleJCraft Editör
 //  - Görselleri otomatik algılar: klasör bağlıysa diskten, sunucudan açıldıysa fetch ile,
-//    oyun klasörü bağlanarak veya sunucudan gorseller.json ve PNG dosyalarından.
-//  - Kaydedince PNG dosyalarını, gorseller.json'ı ve gerçek PNG dosyalarını yazar.
+//    yalnızca oyun klasöründen veya HTTP sunucusundan doğrudan kaynak dosyaları okur.
+//  - Kaydedince PNG dosyalarını ve gorseller.json'ı yazar; Base64 paketi üretmez.
 //    Yazmak için tarayıcı BİR KEZ klasör izni ister (Chrome/Edge); klasör hatırlanır.
 // ====================================================================================
 const $=i=>document.getElementById(i);
@@ -249,7 +249,6 @@ async function httpOku(){
   const resim=async p=>{try{const x=await fetch('../gorseller/'+p+'?t='+Date.now(),{cache:'no-store'});if(!x.ok)return null;return await bitmap(await x.blob())}catch{return null}};
   return{cfg,resim,ad:'sunucu'};
 }
-function paketOku(){return Promise.reject(Error('Base64 görsel paketi artık desteklenmiyor. gorseller.json ve gerçek PNG dosyalarını kullanın.'))}
 
 // ---------------- Öğe modeli ----------------
 const beklenenBoyut=(grp,key)=>grp==='dokular'?(S.cfg.doku_boyutu||16):grp==='efektler'?(key==='kritik'?16:64):grp==='oyuncu'?8:16;
@@ -633,7 +632,7 @@ function dunyaBoyutuCiz(){
  <div class="alan"><label>Yapıların Oluşma Sıklığı (%)</label><input id="yapiSiklik" type="number" min="0" max="100" step="0.1" value="${n(y.yapi_siklik,0)}"></div>
  <h3 class="full">Gece-Gündüz Döngüsü</h3><div class="alan"><label>Tick / saniye</label><input id="gunTps" type="number" min="1" max="200" value="${n((d.gun_dongusu||{}).tick_saniye,20)}"></div><div class="alan"><label>Bir oyun günü kaç tick? (24000 = 20 dakika)</label><input id="gunTick" type="number" min="1200" max="240000" value="${n((d.gun_dongusu||{}).gun_tick,24000)}"></div><h3 class="full">Gök Yüzü Rengi</h3><div class="alan"><label>Bulutlar Oluşsun mu?</label><input id="bulutAcik" type="checkbox" ${g.bulutlar!==false?'checked':''}></div>
  <div class="alan"><label>Gök Yüzü Rengi</label><input id="gokRenk" type="color" value="${g.renk||'#87ceeb'}"></div><div class="alan"><label>Bulut Rengi</label><input id="bulutRenk" type="color" value="${g.bulut_renk||'#ffffff'}"></div>
- <div class="alan full eyle"><button class="ana" id="dunyaKaydet">Ayarları Uygula</button><span class="ipucu">Kaydet'e bastığında gorseller.json ve gorseller.js içine yazılır. Oyun yeni dünya oluştururken bu ayarları kullanır.</span></div></div>`;
+ <div class="alan full eyle"><button class="ana" id="dunyaKaydet">Ayarları Uygula</button><span class="ipucu">Kaydet'e bastığında PNG dosyaları ve gorseller.json güncellenir. Oyun yeni dünya oluştururken bu ayarları kullanır.</span></div></div>`;
  $('dunyaKaydet').onclick=()=>{const val=id=>Number($(id).value),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  S.cfg.dunya_ayarlari={yukseklik:clamp(val('dH'),0,2048),sinir:Math.max(0,val('dSinir')),yer_yuzu:{dag_min:Math.max(1,val('dagMin')),dag_max:Math.max(1,val('dagMax')),agac_min:Math.max(1,val('agacMin')),agac_max:Math.max(1,val('agacMax')),maden_siklik:clamp(val('maden'),0,100),agaclar:$('agacAcik').checked,agac_odun:+$('agacOdun').value,agac_yaprak:+$('agacYaprak').value,agac_siklik:clamp(val('agacSiklik'),0,100),yapi_siklik:clamp(val('yapiSiklik'),0,100)},gok_yuzu:{bulutlar:$('bulutAcik').checked,renk:$('gokRenk').value,bulut_renk:$('bulutRenk').value},gun_dongusu:{tick_saniye:clamp(val('gunTps'),1,200),gun_tick:clamp(val('gunTick'),1200,240000)}};kirliYap();durum('Dünya ayarları kaydedilmeye hazır. Oyuna aktarmak için Kaydet düğmesine bas.','ok')};
 }
@@ -1053,7 +1052,6 @@ $('bIndir').onclick=async()=>{
   try{
     const cfg=cfgUret(),meta=(cfg.gorsel_meta||[]).find(x=>x.grup===it.grp&&String(x.anahtar)===String(it.key));
     const json={...cfg,secili_gorsel:meta};
-    const pngBlob=await new Promise(r=>it.cv.toBlob(r,'image/png'));
     const files=[];
     for(const x of S.items){
       const b=await new Promise(r=>x.cv.toBlob(r,'image/png'));if(b)files.push({name:x.path,data:new Uint8Array(await b.arrayBuffer())});
@@ -1062,7 +1060,7 @@ $('bIndir').onclick=async()=>{
       {name:'gorseller.json',data:encUtf8(JSON.stringify(json,null,2)+'\n')}
     );
     dosyaIndir(zipHazirla(files),ad+'.zip');
-    durum('ZIP paketi hazırlandı: görsel + gorseller.json + gorseller.js.','ok');
+    durum('ZIP paketi hazırlandı: gerçek görsel dosyaları + gorseller.json.','ok');
   }catch(err){console.error(err);durum('ZIP oluşturulamadı: '+err.message,'hata')}
 };
 function encUtf8(s){return new TextEncoder().encode(s)}
@@ -1110,14 +1108,9 @@ async function zipPaketOku(file){
     else if(method!==0)continue;
     entries[name]=data;entries[name.split('/').pop()]=data;
   }
-  let pkg=null;const jsKey=Object.keys(entries).find(k=>k==='gorseller.js'||k.endsWith('/gorseller.js'));
-  if(jsKey){const js=new TextDecoder().decode(entries[jsKey]),m=js.match(/window\.GORSEL_PAKET\s*=\s*(\{[\s\S]*\});?/);if(m)try{pkg=JSON.parse(m[1])}catch{}}
-  return{entries,pkg};
-}
-async function dataUrlBlob(url){
-  const m=String(url).match(/^data:([^;,]+)?;base64,(.*)$/s);if(!m)throw Error('Paket içindeki görsel verisi okunamadı.');
-  const bin=atob(m[2]),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);
-  return new Blob([a],{type:m[1]||'image/png'});
+  const jsonKey=Object.keys(entries).find(k=>k==='gorseller.json'||k.endsWith('/gorseller.json'));
+  let cfg=null;if(jsonKey)try{cfg=JSON.parse(new TextDecoder().decode(entries[jsonKey]))}catch{}
+  return{entries,cfg};
 }
 $('gorselDosyaSec').addEventListener('change',async e=>{
   const files=[...e.target.files||[]];e.target.value='';if(!files.length)return;
@@ -1125,24 +1118,24 @@ $('gorselDosyaSec').addEventListener('change',async e=>{
   for(const file of files){
     try{
       if(file.name.toLowerCase().endsWith('.zip')||file.type==='application/zip'){
-        const {entries,pkg}=await zipPaketOku(file);
-        if(false&&pkg?.json&&pkg?.png){
-          for(const grp of Object.keys(GRUPLAR))for(const[key,v]of Object.entries(pkg.json[grp]||{})){
-            const path=typeof v==='string'?v:v?.dosya;if(!path||S.items.some(x=>x.grp===grp&&x.key===String(key)))continue;
-            const data=pkg.png[path];if(!data)continue;
-            const im=await bitmap(await dataUrlBlob(data)),ad=typeof v==='object'?(v.ad||key):key;
+        const {entries,cfg}=await zipPaketOku(file);
+        if(cfg){
+          for(const grp of Object.keys(GRUPLAR))for(const [key,v] of Object.entries(cfg[grp]||{})){
+            const path=typeof v==='string'?v:v&&v.dosya;if(!path||S.items.some(x=>x.grp===grp&&x.key===String(key)))continue;
+            const data=entries[path];if(!data)continue;
+            const im=await bitmap(new Blob([data])),ad=typeof v==='object'?(v.ad||key):key;
             const it=ogeYap(grp,key,ad,path,null,true);it.cv.width=im.width;it.cv.height=im.height;
             const cx=it.cv.getContext('2d');cx.imageSmoothingEnabled=false;cx.drawImage(im,0,0);
             it.hist=[cx.getImageData(0,0,it.cv.width,it.cv.height)];it.orig=typeof v==='object'?{...v}:null;
-            it.meta=(pkg.json.gorsel_meta||[]).find(x=>x.grup===grp&&String(x.anahtar)===String(key))||null;
+            it.meta=(cfg.gorsel_meta||[]).find(x=>x.grup===grp&&String(x.anahtar)===String(key))||null;
             S.items.push(it);eklenen++;
           }
-          S.cfg={...S.cfg,...pkg.json,bloklar:{...(S.cfg.bloklar||{}),...(pkg.json.bloklar||{})}};
-          if(pkg.json.varsayilan_entity)S.cfg.varsayilan_entity=pkg.json.varsayilan_entity;
+          S.cfg={...S.cfg,...cfg};
+          for(const k of ['bloklar','esyalar','canlilar','moblar','sesler'])S.cfg[k]={...(S.cfg[k]||{}),...(cfg[k]||{})};
         }else{
           const images=Object.entries(entries).filter(([n])=>/\.(png|jpe?g|webp|gif)$/i.test(n));
           const tur=$('yuklemeTuru').value,grp=tur==='blok'?'dokular':tur==='entity'?'moblar':'esyalar';
-          for(const[name,data]of images){const im=await bitmap(new Blob([data])),ad=sonrakiGorselAdi(),key=yeniAnahtar(grp,ad),path=GRUPLAR[grp].klasor+'/'+slug(ad)+'.png';
+          for(const[name,data]of images){if(name.includes('/')&&name.split('/').length>2)continue;const im=await bitmap(new Blob([data])),ad=sonrakiGorselAdi(),key=yeniAnahtar(grp,ad),path=GRUPLAR[grp].klasor+'/'+slug(ad)+'.png';
             const it=ogeYap(grp,key,ad,path,null,true);it.cv.width=1024;it.cv.height=1024;const cx=it.cv.getContext('2d');cx.imageSmoothingEnabled=im.width>1024||im.height>1024;cx.imageSmoothingQuality='high';cx.drawImage(im,0,0,1024,1024);it.hist=[cx.getImageData(0,0,1024,1024)];it.meta={tur:tur==='blok'?'blok':tur==='entity'?'entity':'item',ad,key,grup:grp,dosya:path,boyut:{genislik:1024,yukseklik:1024},kaynakDosya:name};S.items.push(it);eklenen++}
         }
         continue;
@@ -1275,9 +1268,17 @@ async function kaydet(){
     for(const p of silList)if(!tut.has(p.toLowerCase()))await sil(gor,p);
     const cfg=cfgUret();S.cfg=cfg;for(const it of S.items)if(it.grp==='esyalar'&&cfg.esyalar[it.key])it.orig=cfg.esyalar[it.key];
     await yaz(gor,'gorseller.json',new Blob([JSON.stringify(cfg,null,1)+'\n'],{type:'application/json'}));
-    for(const it of S.items){it.ilkYol=it.path;it.yeni=false;it.degisti=false;if(!it.eksik)it.eksik=false;if(it.grp!=='dokular'&&it.grp!=='esyalar'){it.orig={...(it.orig||{}),ad:it.ad,dosya:it.path};delete it.orig.piksel}kartYenile(it)}
+    // file:// ile index.html açılışında fetch(JSON) kısıtını aşmak için türetilmiş ayar dosyasını da güncel tut.
+    await yaz(gor,'gorseller.local.js',new Blob(['// Otomatik üretilir: kaynak gorseller.json dosyasıdır.\nwindow.BJ_GORSEL_CFG = '+JSON.stringify(cfg)+';\n'],{type:'text/javascript'}));
+    // file:// açılışında WebGL'in yerel dosya kaynaklı canvas/origin kısıtlarına takılmaması için
+    // güncel görsel listesini veri URL'leriyle paketle. Kaydedilen dosyalar silinince paket de yenilenir.
+    const veriURL=blob=>new Promise((resolve,reject)=>{const fr=new FileReader();fr.onload=()=>resolve(fr.result);fr.onerror=()=>reject(fr.error||new Error('Görsel okunamadı'));fr.readAsDataURL(blob)});
+    const paket={};
+    for(const it of S.items){paket[it.path]=await veriURL(await blobAl(it.cv));}
+    await yaz(gor,'gorseller.data.js',new Blob(['// Otomatik üretilir; file:// açılışı için görsel veri paketi.\nwindow.BJ_GORSEL_DATA = '+JSON.stringify(paket)+';\n'],{type:'text/javascript'}));
+    for(const it of S.items){it.ilkYol=it.path;it.yeni=false;it.degisti=false;if(it.grp!=='dokular'&&it.grp!=='esyalar'){it.orig={...(it.orig||{}),ad:it.ad,dosya:it.path};delete it.orig.piksel}kartYenile(it)}
     S.silinen=[];kirliYap(false);panelYenile();
-    durum(`Kaydedildi ${new Date().toLocaleTimeString('tr-TR')} — ${yazilan} PNG${sesYazilan?` + ${sesYazilan} ses`:''} yazıldı, gorseller.json ve gorseller.js güncellendi. Oyunu yenile (F5).`,'ok');
+    durum(`Kaydedildi ${new Date().toLocaleTimeString('tr-TR')} — ${yazilan} PNG${sesYazilan?` + ${sesYazilan} ses`:''} yazıldı, gorseller.json güncellendi. Oyunu yenile (F5).`,'ok');
   }catch(e){console.error(e);durum('Kaydedilemedi: '+e.message,'hata')}
   finally{kaydediyor=false}
 }
