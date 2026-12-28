@@ -15,6 +15,18 @@
   window.BJ_REMOTE_VERSION = null;
   window.BJ_LOCAL_VERSION = null;
 
+  // file:// ile açılışta fetch('version.json') tarayıcı güvenliği nedeniyle
+  // başarısız olabilir. Derleme sürümü index.html içindeki meta etiketten okunur.
+  const BUILD_VERSION = (document.querySelector('meta[name="bj-version"]') || {}).content || '1.3.2';
+  const versionLabel = document.getElementById('game-version');
+  function setLocalVersion(v) {
+    const value = String(v || BUILD_VERSION).trim();
+    window.BJ_LOCAL_VERSION = value;
+    if (versionLabel) versionLabel.textContent = 'Oyun sürümü: ' + value;
+    return value;
+  }
+  setLocalVersion(BUILD_VERSION);
+
   const statusEl = document.getElementById('update-status');
   const pctEl = document.getElementById('spct');
   const barEl = document.getElementById('sbarf');
@@ -53,7 +65,7 @@
       const r = await fetch('version.json', { cache: 'no-store' });
       if (!r.ok) return null;
       const j = await r.json();
-      return j && j.version ? String(j.version) : null;
+      return j && j.version ? String(j.version).trim() : null;
     } catch (e) { return null; }
   }
 
@@ -128,8 +140,11 @@
     }
 
     status('Sürüm kontrol ediliyor...', 5);
-    const localVer = await loadLocalVersion();
-    window.BJ_LOCAL_VERSION = localVer;
+    // Önce gerçek version.json okunur; file:// / WebView erişim engelinde
+    // aynı derlemeye ait HTML meta sürümü kullanılır. Böylece eşit sürüm
+    // yanlışlıkla 'eski' kabul edilmez.
+    const fetchedLocalVer = await loadLocalVersion();
+    const localVer = setLocalVersion(fetchedLocalVer || BUILD_VERSION);
 
     if (navigator.onLine === false) {
       lockMultiplayer('İnternet yok');
@@ -156,14 +171,15 @@
       return;
     }
 
-    if (localVer && cmpVer(localVer, remoteVer) >= 0) {
+    const versionOrder = cmpVer(localVer, remoteVer);
+    if (versionOrder >= 0) {
       window.BJ_MP_LOCKED = false;
       status('Sürüm güncel (' + localVer + ')', 100);
       finish();
       return;
     }
 
-    // Yerel yok veya eski
+    // Yalnızca uzak sürüm gerçekten daha yeniyse güncelleme iste.
     window.BJ_UPDATE_AVAILABLE = true;
     lockMultiplayer('Eski sürüm — güncelleme önerilir');
     status('Yeni sürüm mevcut: ' + remoteVer, 40);
