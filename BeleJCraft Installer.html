@@ -25,7 +25,7 @@
 <main>
   <div class="logo">BeleJCraft</div>
   <h1>Installer / Güncelleyici</h1>
-  <p id="msg">Güncelleme için oyun klasörünü seç. <b>worlds</b> silinmez. İşlem bitince installer kendini kaldırır ve oyunu açar.</p>
+  <p id="msg">Güncelleme için oyun klasörünü seç. <b>worlds</b> silinmez. İşlem bitince oyun güncellenir; installer klasörde kalır ve oyun açılır.</p>
   <button id="go">Klasör seç ve güncellemeyi başlat</button>
   <div id="barwrap"><div id="bar"></div></div>
   <div id="cur">Hazır.</div>
@@ -36,288 +36,132 @@
 (function(){
 'use strict';
 const $ = id => document.getElementById(id);
-const logEl = $('log'), curEl = $('cur'), barEl = $('bar'), goBtn = $('go'), msgEl = $('msg');
-const log = t => { logEl.textContent += t + '\n'; logEl.scrollTop = logEl.scrollHeight; };
-const cur = t => { curEl.textContent = t; };
-const setBar = (done, total) => {
-  const p = total > 0 ? Math.round(100 * done / total) : 0;
-  barEl.style.width = p + '%';
-};
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+const logEl=$('log'), curEl=$('cur'), barEl=$('bar'), goBtn=$('go'), msgEl=$('msg');
+const log=t=>{logEl.textContent+=t+'\n';logEl.scrollTop=logEl.scrollHeight;};
+const cur=t=>{curEl.textContent=t;};
+const setBar=(done,total)=>{barEl.style.width=(total>0?Math.round(100*done/total):0)+'%';};
+const SELF_NAMES=new Set(['belejcraft installer.html','belejcraft installer_.html']);
+const isSelf=n=>SELF_NAMES.has(String(n||'').toLowerCase());
+const isWorlds=n=>String(n||'').toLowerCase()==='worlds';
+const isNew=n=>String(n||'').toLowerCase()==='belejcraft_new';
 
-const SELF_NAMES = new Set(['belejcraft installer.html', 'belejcraft installer_.html']);
-const isSelf = n => SELF_NAMES.has(String(n || '').toLowerCase());
-const isWorlds = n => String(n || '').toLowerCase() === 'worlds';
-const isNew = n => String(n || '').toLowerCase() === 'belejcraft_new';
+async function ensureRW(h){
+  if((await h.queryPermission({mode:'readwrite'}))==='granted')return;
+  if((await h.requestPermission({mode:'readwrite'}))!=='granted')throw Error('Yazma izni verilmedi');
+}
+async function writeBin(dir,name,buf){const fh=await dir.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(buf);await w.close();}
+async function writeText(dir,name,value){await writeBin(dir,name,new TextEncoder().encode(value));}
+async function del(dir,name){try{await dir.removeEntry(name,{recursive:true});}catch(e){}}
+async function listNames(dir){const out=[];for await(const [n] of dir.entries())out.push(n);return out;}
+async function hasAnyFile(dir){try{for await(const [,h] of dir.entries()){if(h.kind==='file')return true;if(h.kind==='directory'&&await hasAnyFile(h))return true;}}catch(e){}return false;}
+async function localWorldsKeep(root){try{return await hasAnyFile(await root.getDirectoryHandle('worlds'));}catch(e){return false;}}
+async function fetchJSON(url){const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status+' → '+url);return r.json();}
+async function fetchBuf(url){const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status+' ('+url+')');return r.arrayBuffer();}
 
-// GitHub'dan kopyalanmayacak / köke taşınmayacak
-const SKIP_COPY = n => {
-  const s = String(n || '').toLowerCase();
-  return isWorlds(s) || isSelf(s) || s === 'belejcraft_new';
-};
-
-async function ensureRW(h) {
-  if ((await h.queryPermission({ mode: 'readwrite' })) === 'granted') return;
-  if ((await h.requestPermission({ mode: 'readwrite' })) !== 'granted') throw Error('Yazma izni verilmedi');
-}
-async function writeBin(dir, name, buf) {
-  const fh = await dir.getFileHandle(name, { create: true });
-  const w = await fh.createWritable();
-  await w.write(buf);
-  await w.close();
-}
-async function writeText(dir, name, text) {
-  await writeBin(dir, name, new TextEncoder().encode(text));
-}
-async function del(dir, name) {
-  try { await dir.removeEntry(name, { recursive: true }); } catch (e) {}
-}
-async function listNames(dir) {
-  const out = [];
-  for await (const [n] of dir.entries()) out.push(n);
-  return out;
-}
-async function hasAnyFile(dir) {
-  try {
-    for await (const [, h] of dir.entries()) {
-      if (h.kind === 'file') return true;
-      if (h.kind === 'directory' && await hasAnyFile(h)) return true;
-    }
-  } catch (e) {}
-  return false;
-}
-async function localWorldsKeep(root) {
-  try {
-    const w = await root.getDirectoryHandle('worlds');
-    return await hasAnyFile(w);
-  } catch (e) { return false; }
+async function downloadToNew(root,meta,keepWorlds){
+  const repo=meta.repository||'BeleJMCci/BeleJCraft',branch=meta.branch||'main';
+  const api=meta.tree_api_url||('https://api.github.com/repos/'+repo+'/git/trees/'+branch+'?recursive=1');
+  const raw=meta.raw_base_url||('https://raw.githubusercontent.com/'+repo+'/'+branch+'/');
+  cur('GitHub dosya listesi alınıyor...');log('Tree: '+api);
+  const tree=await fetchJSON(api);if(!tree||!Array.isArray(tree.tree))throw Error('GitHub dosya listesi alınamadı');
+  let blobs=tree.tree.filter(x=>x.type==='blob'&&x.path);
+  if(keepWorlds){const before=blobs.length;blobs=blobs.filter(x=>x.path!=='worlds'&&!x.path.startsWith('worlds/'));log('Mevcut dünyalar korunacak; worlds atlandı: '+(before-blobs.length));}
+  if(!blobs.some(x=>x.path==='index.html')||!blobs.some(x=>x.path==='version.json'))throw Error('GitHub deposunda index.html veya version.json bulunamadı');
+  await del(root,'BeleJCraft_new');
+  const neu=await root.getDirectoryHandle('BeleJCraft_new',{create:true});
+  let ok=0;const failed=[];const total=blobs.length;setBar(0,total||1);log('İndirilecek dosya: '+total);
+  for(let i=0;i<blobs.length;i++){
+    const item=blobs[i],parts=item.path.split('/');let dir=neu;
+    for(let j=0;j<parts.length-1;j++)dir=await dir.getDirectoryHandle(parts[j],{create:true});
+    cur('İndiriliyor ('+(i+1)+'/'+total+'):\n'+item.path);
+    try{
+      const buf=await fetchBuf(raw+parts.map(encodeURIComponent).join('/'));
+      if(Number.isFinite(item.size)&&item.size>=0&&buf.byteLength!==item.size)throw Error('Boyut uyuşmazlığı: '+buf.byteLength+'/'+item.size);
+      await writeBin(dir,parts[parts.length-1],buf);ok++;
+    }catch(e){failed.push(item.path+': '+e.message);log('HATA '+failed[failed.length-1]);}
+    setBar(i+1,total);
+  }
+  log('İndirme sonucu: '+ok+' başarılı, '+failed.length+' hatalı');
+  if(failed.length)throw Error(failed.length+' dosya indirilemedi. Eski oyun dosyalarına dokunulmadı. İlk hata: '+failed[0]);
+  const vf=await neu.getFileHandle('version.json');const version=JSON.parse(await (await vf.getFile()).text());
+  if(!version.version)throw Error('İndirilen version.json içinde sürüm numarası yok');
+  const ix=await neu.getFileHandle('index.html');const indexText=await (await ix.getFile()).text();
+  if(!indexText.includes('js/gorsel.js')||!indexText.includes('js/updater.js'))throw Error('İndirilen index.html oyun dosyası gibi görünmüyor');
+  return {neu,version,total};
 }
 
-async function fetchJSON(url) {
-  const r = await fetch(url, { cache: 'no-store' });
-  if (!r.ok) throw Error('HTTP ' + r.status + ' → ' + url);
-  return r.json();
-}
-async function fetchBuf(url) {
-  const r = await fetch(url, { cache: 'no-store' });
-  if (!r.ok) throw Error('HTTP ' + r.status);
-  return r.arrayBuffer();
-}
-
-/** Kesinti güvenliği: index.html → installer'a yönlendiren kurtarma sayfası */
-async function writeRecoveryIndex(root) {
-  const html = `<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>BeleJCraft — Güncelleme</title>
-<style>body{margin:0;min-height:100vh;background:#1b1b1b;color:#eee;font:16px system-ui;display:grid;place-items:center;text-align:center;padding:20px}
-a{color:#7fdc5a;font-weight:700}</style></head><body>
-<div><div style="font-size:28px;font-weight:800;color:#7fdc5a;letter-spacing:2px">BeleJCraft</div>
-<p>Güncelleme yarıda kalmış olabilir.</p>
-<p><a href="BeleJCraft%20Installer.html">Installer'ı aç / güncellemeyi sürdür</a></p>
-<script>setTimeout(function(){location.replace('BeleJCraft%20Installer.html');},600);<\/script>
-</div></body></html>`;
-  await writeText(root, 'index.html', html);
-  log('Kurtarma index.html yazıldı');
-}
-
-/** Silinmeyecekler dışındaki her şeyi sil (installer + worlds + new korunur) */
-async function wipeExceptProtected(root) {
-  const names = await listNames(root);
-  for (const name of names) {
-    if (isSelf(name) || isWorlds(name) || isNew(name)) {
-      log('Korundu: ' + name);
-      continue;
-    }
-    cur('Siliniyor: ' + name);
-    log('Siliniyor: ' + name);
-    await del(root, name);
+async function wipeExceptProtected(root){
+  for(const name of await listNames(root)){
+    if(isSelf(name)||isWorlds(name)||isNew(name)){log('Korundu: '+name);continue;}
+    cur('Eski dosya kaldırılıyor: '+name);await del(root,name);
   }
 }
-
-async function downloadToNew(root, meta, keepWorlds) {
-  const repo = meta.repository || 'BeleJMCci/BeleJCraft';
-  const branch = meta.branch || 'main';
-  const api = meta.tree_api_url || ('https://api.github.com/repos/' + repo + '/git/trees/' + branch + '?recursive=1');
-  const raw = meta.raw_base_url || ('https://raw.githubusercontent.com/' + repo + '/' + branch + '/');
-
-  cur('Dosya listesi alınıyor...');
-  log('Tree: ' + api);
-  const tree = await fetchJSON(api);
-  if (!tree.tree) throw Error('GitHub tree boş');
-
-  let blobs = tree.tree.filter(x => x.type === 'blob' && x.path);
-  // new içine installer da inebilir; köke taşırken atacağız. worlds'ü hiç indirme (yerel doluysa)
-  if (keepWorlds) {
-    const before = blobs.length;
-    blobs = blobs.filter(x => !x.path.startsWith('worlds/') && x.path !== 'worlds');
-    log('worlds atlandı: ' + (before - blobs.length) + ' dosya');
-  }
-
-  await del(root, 'BeleJCraft_new');
-  const neu = await root.getDirectoryHandle('BeleJCraft_new', { create: true });
-
-  let ok = 0, fail = 0;
-  const total = blobs.length;
-  setBar(0, total || 1);
-  log('İndirilecek: ' + total);
-
-  for (const item of blobs) {
-    const parts = item.path.split('/');
-    let curDir = neu;
-    for (let i = 0; i < parts.length - 1; i++) {
-      curDir = await curDir.getDirectoryHandle(parts[i], { create: true });
-    }
-    const fileName = parts[parts.length - 1];
-    const url = raw + parts.map(encodeURIComponent).join('/');
-    cur('İndiriliyor (' + (ok + fail + 1) + '/' + total + '):\n' + item.path);
-    try {
-      const buf = await fetchBuf(url);
-      await writeBin(curDir, fileName, buf);
-      ok++;
-    } catch (e) {
-      fail++;
-      log('HATA ' + item.path + ': ' + e.message);
-    }
-    setBar(ok + fail, total);
-  }
-  log('İndirme: ' + ok + ' ok, ' + fail + ' hata');
-  if (ok === 0) throw Error('Hiç dosya inemedi');
-  return { neu, ok, fail, total };
+async function writeRecoveryIndex(root){
+  const html='<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>BeleJCraft kurtarma</title></head><body style="background:#1b1b1b;color:#eee;font:16px system-ui;text-align:center;padding:40px"><h1>BeleJCraft</h1><p>Güncelleme tamamlanamadı.</p><a style="color:#7fdc5a" href="BeleJCraft%20Installer.html">Installer\'ı yeniden aç</a></body></html>';
+  await writeText(root,'index.html',html);
 }
-
-/** new → kök; worlds ve installer dosyalarını new'den taşıma */
-async function promoteNew(root, neu, keepWorlds) {
-  cur('Dosyalar new → klasöre taşınıyor...');
-  async function walk(src, dest) {
-    for await (const [name, handle] of src.entries()) {
-      if (SKIP_COPY(name)) {
-        log('Taşınmadı (koruma): ' + name);
-        continue;
-      }
-      if (handle.kind === 'file') {
-        cur('Yazılıyor: ' + name);
-        const f = await handle.getFile();
-        await writeBin(dest, name, await f.arrayBuffer());
-      } else {
-        const nd = await dest.getDirectoryHandle(name, { create: true });
-        await walk(handle, nd);
+async function promoteNew(root,neu){
+  cur('Yeni dosyalar oyun klasörüne aktarılıyor...');
+  async function walk(src,dest,relative){
+    for await(const [name,handle] of src.entries()){
+      const rel=relative?relative+'/'+name:name;
+      // Sadece kök worlds korunur; installer özellikle kopyalanır ve kalıcı tutulur.
+      if(relative===''&&isWorlds(name)){log('Mevcut worlds korundu');continue;}
+      if(relative===''&&isNew(name))continue;
+      if(handle.kind==='file'){
+        cur('Yazılıyor: '+rel);const f=await handle.getFile();await writeBin(dest,name,await f.arrayBuffer());
+      }else{
+        const child=await dest.getDirectoryHandle(name,{create:true});await walk(handle,child,rel);
       }
     }
   }
-  await walk(neu, root);
-  cur('BeleJCraft_new siliniyor...');
-  await del(root, 'BeleJCraft_new');
-  log('new taşındı ve silindi');
+  await walk(neu,root,'');
+  await del(root,'BeleJCraft_new');
 }
-
-async function verifyRoot(root) {
-  cur('Son kontrol: dosyalar yüklendi mi?');
-  const need = ['index.html', 'version.json', 'js', 'style.css'];
-  const missing = [];
-  for (const n of need) {
-    try {
-      if (n === 'js') await root.getDirectoryHandle('js');
-      else await root.getFileHandle(n);
-    } catch (e) { missing.push(n); }
-  }
-  // kurtarma index'i mi kaldı?
-  try {
-    const fh = await root.getFileHandle('index.html');
-    const t = await (await fh.getFile()).text();
-    if (t.indexOf('Installer') >= 0 && t.indexOf('BeleJCraft') >= 0 && t.indexOf('js/main.js') < 0 && t.length < 2000) {
-      // hâlâ kurtarma sayfası olabilir — gerçek index new'den gelmeliydi
-      missing.push('index.html (oyun dosyası)');
-    }
-  } catch (e) { missing.push('index.html'); }
-
-  if (missing.length) throw Error('Eksik dosyalar: ' + missing.join(', '));
-  log('Doğrulama OK');
-  return true;
+async function verifyRoot(root,expectedVersion){
+  cur('Kurulum doğrulanıyor...');
+  for(const n of ['index.html','version.json','style.css'])await root.getFileHandle(n);
+  await root.getDirectoryHandle('js');
+  const v=JSON.parse(await (await (await root.getFileHandle('version.json')).getFile()).text());
+  if(String(v.version)!==String(expectedVersion))throw Error('Sürüm dosyası doğrulanamadı. Beklenen: '+expectedVersion+', bulunan: '+v.version);
+  const ix=await (await (await root.getFileHandle('index.html')).getFile()).text();
+  if(!ix.includes('js/gorsel.js')||!ix.includes('js/updater.js'))throw Error('Ana oyun index.html dosyası doğrulanamadı');
+  // Installer'ın gerçekten klasörde kaldığını da doğrula.
+  await root.getFileHandle('BeleJCraft Installer.html');
+  log('Doğrulama başarılı. Kurulan sürüm: '+v.version);
 }
+async function openGame(){cur('Güncelleme tamamlandı. Oyun açılıyor...');await new Promise(r=>setTimeout(r,500));location.href='index.html';}
 
-async function openGame() {
-  // Aynı klasördeki index.html — file handle blob relative path bozar; location ile dene
-  try {
-    const base = location.href.replace(/[^/]+$/, '');
-    window.open(base + 'index.html', '_blank');
-  } catch (e) {}
-  try { location.href = 'index.html'; } catch (e) {}
-}
-
-async function removeSelf(root) {
-  // En sonda installer dosyalarını sil
-  for (const name of await listNames(root)) {
-    if (isSelf(name)) {
-      log('Installer siliniyor: ' + name);
-      await del(root, name);
-    }
-  }
-}
-
-async function runUpdate(root) {
-  goBtn.disabled = true;
-  await ensureRW(root);
-
-  const keepWorlds = await localWorldsKeep(root);
-  log(keepWorlds ? 'worlds dolu → korunacak, GitHub worlds alınmayacak' : 'worlds yok/boş');
-
-  cur('Uzak sürüm okunuyor...');
-  const remote = await fetchJSON('https://raw.githubusercontent.com/BeleJMCci/BeleJCraft/main/version.json');
-  log('Uzak sürüm: ' + (remote.version || '?'));
-
-  // 1) Eski dosyaları sil (installer + worlds + varsa new hariç)
-  cur('Eski dosyalar temizleniyor...');
-  setBar(0, 1);
+async function runUpdate(root){
+  goBtn.disabled=true;await ensureRW(root);
+  const keepWorlds=await localWorldsKeep(root);log(keepWorlds?'Dolu worlds klasörü korunacak.':'worlds klasörü yok veya boş; depodaki sürüm kurulacak.');
+  cur('Uzak sürüm bilgisi alınıyor...');
+  const remote=await fetchJSON('https://raw.githubusercontent.com/BeleJMCci/BeleJCraft/main/version.json');
+  if(!remote||!remote.version)throw Error('GitHub version.json geçersiz');
+  log('Hedef sürüm: '+remote.version);
+  // Önce indir ve doğrula. İndirme tamamlanmadan mevcut çalışan oyun kesinlikle silinmez.
+  const staged=await downloadToNew(root,remote,keepWorlds);
+  if(String(staged.version.version)!==String(remote.version))throw Error('İndirilen sürüm bilgisi ile GitHub sürümü uyuşmuyor');
+  cur('İndirme tamamlandı. Eski dosyalar yenileniyor...');
   await wipeExceptProtected(root);
-
-  // 2) index silinmiş olabilir → hemen kurtarma index
   await writeRecoveryIndex(root);
-
-  // 3) İndir → new
-  const { neu, ok, total } = await downloadToNew(root, remote, keepWorlds);
-  setBar(1, 1);
-  cur('İndirme bitti. Kontrol...');
-
-  // 4) new içinde temel dosya var mı?
-  try {
-    await neu.getFileHandle('index.html');
-    await neu.getFileHandle('version.json');
-  } catch (e) {
-    throw Error('new klasöründe index/version yok — indirme yarım');
-  }
-
-  // 5) new → kök (installer/worlds kopyalanmaz)
-  await promoteNew(root, neu, keepWorlds);
-
-  // 6) Son doğrulama
-  await verifyRoot(root);
-  setBar(1, 1);
-  cur('Güncelleme tamam. Installer kaldırılıyor, oyun açılıyor...');
-
-  // 7) Kendini sil, oyunu aç
-  await removeSelf(root);
-  await sleep(200);
+  await promoteNew(root,staged.neu);
+  await verifyRoot(root,remote.version);
+  setBar(1,1);
+  msgEl.textContent='Güncelleme başarıyla tamamlandı. Installer klasörde bırakıldı.';
+  log('Installer silinmedi; sonraki güncellemelerde tekrar kullanılabilir.');
   await openGame();
-  try { window.close(); } catch (e) {}
 }
-
-goBtn.onclick = async () => {
-  try {
-    if (!window.showDirectoryPicker) throw Error('Chrome veya Edge kullanın (klasör izni API’si yok).');
-    cur('Klasör seçin…');
-    const root = await showDirectoryPicker({ mode: 'readwrite', id: 'belejcraft-game' });
-    log('Klasör: ' + root.name);
-    msgEl.textContent = 'Güncelleme sürüyor — kapatmayın.';
+goBtn.onclick=async()=>{
+  try{
+    if(!window.showDirectoryPicker)throw Error('Chrome veya Edge kullanın (klasör seçme API’si yok).');
+    cur('Oyun klasörünü seçin...');const root=await showDirectoryPicker({mode:'readwrite',id:'belejcraft-game'});
+    log('Seçilen klasör: '+root.name);msgEl.textContent='Güncelleme sürüyor. Lütfen pencereyi kapatmayın.';
     await runUpdate(root);
-  } catch (e) {
-    cur('HATA: ' + e.message);
-    log('HATA: ' + e.message);
-    goBtn.disabled = false;
-    msgEl.textContent = 'Hata oluştu. Tekrar deneyebilirsin. worlds silinmedi.';
-  }
+  }catch(e){cur('HATA: '+e.message);log('HATA: '+e.message);goBtn.disabled=false;msgEl.textContent='İşlem tamamlanamadı. Mevcut oyun dosyaları indirme hatasında korunur.';}
 };
-
-// Otomatik: mümkünse kullanıcıya tek tık bırak (FS API jestür ister)
-cur('Başlamak için butona tıkla (tarayıcı klasör izni isteyecek).');
-log('Hazır. worlds asla silinmez. Installer yalnızca en sonda silinir.');
+cur('Hazır. Güncellemeyi başlatmak için klasörü seç.');
+log('Güvenli kurulum hazır: önce indir/doğrula, sonra değiştir. worlds korunur; installer kalıcıdır.');
 })();
 </script>
 </body>
