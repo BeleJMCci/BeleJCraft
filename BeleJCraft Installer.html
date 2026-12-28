@@ -85,8 +85,18 @@ async function downloadToNew(root,meta,keepWorlds){
   if(failed.length)throw Error(failed.length+' dosya indirilemedi. Eski oyun dosyalarına dokunulmadı. İlk hata: '+failed[0]);
   const vf=await neu.getFileHandle('version.json');const version=JSON.parse(await (await vf.getFile()).text());
   if(!version.version)throw Error('İndirilen version.json içinde sürüm numarası yok');
-  const ix=await neu.getFileHandle('index.html');const indexText=await (await ix.getFile()).text();
+  const ix=await neu.getFileHandle('index.html');let indexText=await (await ix.getFile()).text();
   if(!indexText.includes('js/gorsel.js')||!indexText.includes('js/updater.js'))throw Error('İndirilen index.html oyun dosyası gibi görünmüyor');
+  // version.json tek sürüm kaynağıdır. file:// modunda JSON fetch engellenirse
+  // intro'nun kullanacağı meta etiketi bu dosyadaki sürümle eşitlenir.
+  const safeVersion=String(version.version).replace(/[&<>"']/g,'');
+  const versionMeta='<meta name="bj-version" content="'+safeVersion+'">';
+  const metaPattern=/<meta\b(?=[^>]*\bname=["']bj-version["'])[^>]*>/i;
+  if(metaPattern.test(indexText)) indexText=indexText.replace(metaPattern,versionMeta);
+  else if(/<head\b[^>]*>/i.test(indexText)) indexText=indexText.replace(/<head\b[^>]*>/i,m=>m+versionMeta);
+  else throw Error('index.html içine sürüm bilgisi eklenemedi');
+  await writeText(neu,'index.html',indexText);
+  log('index.html sürümü version.json ile eşitlendi: '+version.version);
   return {neu,version,total};
 }
 
@@ -126,6 +136,8 @@ async function verifyRoot(root,expectedVersion){
   if(String(v.version)!==String(expectedVersion))throw Error('Sürüm dosyası doğrulanamadı. Beklenen: '+expectedVersion+', bulunan: '+v.version);
   const ix=await (await (await root.getFileHandle('index.html')).getFile()).text();
   if(!ix.includes('js/gorsel.js')||!ix.includes('js/updater.js'))throw Error('Ana oyun index.html dosyası doğrulanamadı');
+  const metaMatch=ix.match(/<meta\b(?=[^>]*\bname=["']bj-version["'])[^>]*\bcontent=["']([^"']+)["'][^>]*>/i);
+  if(!metaMatch||String(metaMatch[1]).trim()!==String(expectedVersion))throw Error('index.html sürüm etiketi version.json ile eşleşmiyor');
   // Installer'ın gerçekten klasörde kaldığını da doğrula.
   await root.getFileHandle('BeleJCraft Installer.html');
   log('Doğrulama başarılı. Kurulan sürüm: '+v.version);

@@ -15,15 +15,17 @@
   window.BJ_REMOTE_VERSION = null;
   window.BJ_LOCAL_VERSION = null;
 
-  // file:// ile açılışta fetch('version.json') tarayıcı güvenliği nedeniyle
-  // başarısız olabilir. Derleme sürümü index.html içindeki meta etiketten okunur.
-  const BUILD_VERSION = (document.querySelector('meta[name="bj-version"]') || {}).content || '1.3.2';
+  // Öncelik index.html ile AYNI klasördeki version.json dosyasındadır.
+  // file:// modunda tarayıcı yerel dosyalar arası fetch'i engelleyebilir;
+  // bu durumda installer'ın version.json ile eşitlediği meta etiketi yedektir.
+  const versionMeta = document.querySelector('meta[name="bj-version"]');
+  const BUILD_VERSION = versionMeta && versionMeta.content ? String(versionMeta.content).trim() : null;
   const versionLabel = document.getElementById('game-version');
   function setLocalVersion(v) {
-    const value = String(v || BUILD_VERSION).trim();
-    window.BJ_LOCAL_VERSION = value;
-    if (versionLabel) versionLabel.textContent = 'Oyun sürümü: ' + value;
-    return value;
+    const value = v == null ? '' : String(v).trim();
+    window.BJ_LOCAL_VERSION = value || null;
+    if (versionLabel) versionLabel.textContent = value ? ('Oyun sürümü: ' + value) : 'Oyun sürümü: okunamadı';
+    return value || null;
   }
   setLocalVersion(BUILD_VERSION);
 
@@ -62,10 +64,13 @@
 
   async function loadLocalVersion() {
     try {
-      const r = await fetch('version.json', { cache: 'no-store' });
-      if (!r.ok) return null;
+      // version.json, açılan index.html ile aynı klasörden çözülür.
+      const localVersionUrl = new URL('version.json', document.baseURI).href;
+      const r = await fetch(localVersionUrl, { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
       const j = await r.json();
-      return j && j.version ? String(j.version).trim() : null;
+      if (!j || !j.version || !String(j.version).trim()) throw new Error('version.json içinde version yok');
+      return String(j.version).trim();
     } catch (e) { return null; }
   }
 
@@ -145,6 +150,14 @@
     // yanlışlıkla 'eski' kabul edilmez.
     const fetchedLocalVer = await loadLocalVersion();
     const localVer = setLocalVersion(fetchedLocalVer || BUILD_VERSION);
+
+    // Sürüm hiçbir kaynaktan okunamadıysa yerel sürümü eski varsayma.
+    if (!localVer) {
+      lockMultiplayer('Yerel sürüm bilgisi okunamadı');
+      status('Yerel version.json okunamadı. Yanlış güncelleme uyarısı engellendi.', 100);
+      finish();
+      return;
+    }
 
     if (navigator.onLine === false) {
       lockMultiplayer('İnternet yok');
