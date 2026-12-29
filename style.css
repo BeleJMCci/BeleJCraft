@@ -182,3 +182,10 @@ body.mobile.invopen #mobile-ui .mb-inv,body.mobile.chatopen #mobile-ui .mb-chat{
 #bj-update-prompt button{flex:1;padding:12px;font:inherit;font-weight:700;border:2px solid #333;border-radius:4px;cursor:pointer;color:#fff;background:#3c8527}
 #bj-update-prompt button.sec{background:#555}
 #bj-update-prompt button:hover{filter:brightness(1.08)}
+
+/* Ayarlar ekranı küçük telefonlarda kaydırılabilir; Geri düğmesi erişilebilir kalır. */
+#m-set{max-height:min(82vh,760px);overflow-y:auto;overscroll-behavior:contain;padding:2px 8px 10px;box-sizing:border-box;scrollbar-width:thin}
+#m-set button[data-go="back"]{position:sticky;bottom:0;z-index:3;flex:none;box-shadow:0 -5px 10px #0008}
+.menu-version{display:block;margin-top:2px;color:#9bdc82;font-size:12px}
+@media (max-width:700px){#m-set{max-height:calc(100dvh - 88px);width:min(320px,94vw)}#m-set label{flex:none}}
+#m-set>*{flex-shrink:0}

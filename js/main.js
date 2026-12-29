@@ -242,7 +242,7 @@ function addChat(m){const d=document.createElement('div');
 function openChat(){chatOpen=true;syncOverlayUI();document.exitPointerLock();$('cinw').style.display='block';chat.classList.add('open');cin.value='';cin.focus();updateCommandSuggestions()}
 function closeChat(nl){chatOpen=false;syncOverlayUI();$('cinw').style.display='none';chat.classList.remove('open');cmdSuggest.hidden=true;cmdOptions=[]}
 function commandCatalog(){
- const out=[{name:'/list',desc:'Listeleme',args:['items','blocks','mobs','players','all'],always:true}];
+ const out=[{name:'/list',desc:'Listeleme',args:['items','blocks','mobs','players','all'],always:true},{name:'/locate',desc:'Oyuncu veya yapı konumu bul',args:['player','structure'],always:true}];
  if(!Net.on){out.push({name:'/gamemode',desc:'Oyun modu',args:['creative','survival']},{name:'/gm',desc:'Oyun modu',args:['c','s']},{name:'/give',desc:'Eşya ver',args:[]},{name:'/konum',desc:'Konumu göster',args:[]},{name:'/time',desc:'Oyun saatini ayarla',args:['set']});return out}
  if(!Net.commandReady&&!Net.admin)return out;
  if(Net.admin)out.push({name:'/time',desc:'Oyun saatini ayarla',args:['set'],admin:true});
