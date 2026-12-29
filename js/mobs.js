@@ -1,5 +1,5 @@
 // Ortak canlı simülasyonu: tek oyunculu ve sunucu tarafında aynı dosya kullanılır.
-const MOBS={cow:{hp:10,sp:1.25},sheep:{hp:8,sp:1.3}};
+const MOBS={cow:{hp:10,sp:1.25},sheep:{hp:8,sp:1.3},chicken:{hp:4,sp:1.1}};
 const CUSTOM_MOBS=GORSEL.cfg.canlilar||{};
 const HAS_CUSTOM_SPAWN=Object.values(CUSTOM_MOBS).some(d=>d&&d.dogal_spawn&&Math.max(0,Math.min(100,+d.spawn_sikligi||0))>0);
 const MOB_BLOCKS=GORSEL.cfg.bloklar||{};
@@ -16,7 +16,7 @@ class MobSim{
   top(x,z){for(let y=H-1;y>0;y--){const b=this.w.get(x,y,z);if(b==18)return -1;if(b&&b!=6)return y}return -1}
   ok(x,y,z){const b=this.w.get(x,y,z),cfg=MOB_BLOCKS[b]||{};return !this.w.get(x,y+1,z)&&!this.w.get(x,y+2,z)&&this.sky(x,y+1,z)&&(!cfg.gecilir)}
   add(t,x,y,z,v){const S=MOBS[t]||MOBS.cow;const m={id:this.nid++,t,x,y,z,yaw:this.r(0,6.28),hp:S.hp,v,hurt:0,panic:0,idle:this.r(0,5),tgt:null,kx:0,kz:0,mv:0,px:0,pz:0,attackCd:0,angry:0};this.mobs.push(m);return m}
-  group(cx,cz,ps){const t=Math.random()<.6?'sheep':'cow',minX=cx*CS+1,maxX=cx*CS+CS-2,minZ=cz*CS+1,maxZ=cz*CS+CS-2;
+  group(cx,cz,ps){const roll=Math.random(),t=roll<.28?'chicken':roll<.64?'sheep':'cow',minX=cx*CS+1,maxX=cx*CS+CS-2,minZ=cz*CS+1,maxZ=cz*CS+CS-2;
     let x=minX+Math.floor(Math.random()*(maxX-minX+1)),z=minZ+Math.floor(Math.random()*(maxZ-minZ+1)),n=0;
     // Sürünün deneme noktaları chunk sınırları içinde tutulur; tek bir grup
     // denemesi komşu chunk'ları senkron biçimde üretip sunucuyu bloke etmez.
@@ -42,7 +42,11 @@ class MobSim{
     if(this.mobs.length>250&&ps.length){const d=m=>Math.min(...ps.map(p=>Math.hypot(p.x-m.x,p.z-m.z)));this.mobs.sort((a,b)=>d(a)-d(b));this.mobs.length=200}
     for(const m of this.mobs.slice())if(ps.some(p=>Math.hypot(p.x-m.x,p.z-m.z)<110))this.ai(m,dt,ps)}
   ai(m,dt,ps){const S=MOBS[m.t]||MOBS.cow,C=S.cfg||{};m.hurt=Math.max(0,m.hurt-dt);m.attackCd=Math.max(0,m.attackCd-dt);m.angry=Math.max(0,m.angry-dt);
-    const fy=this.fl(Math.floor(m.x),Math.floor(m.z),Math.floor(m.y+.3)+1);if(fy==null){m.y-=10*dt;if(m.y<-10)return this.rm(m)}else m.y+=(fy-m.y)*Math.min(1,dt*14);
+    const fy=this.fl(Math.floor(m.x),Math.floor(m.z),Math.floor(m.y+.3)+1);
+    if(m.t==='chicken'){
+      if(fy==null||m.y>fy+.08){m.falling=true;m.fallPeak=Math.max(m.fallPeak||m.y,m.y);m.y-=1.35*dt;if(fy!=null&&m.y<fy)m.y=fy;if(m.y<-10)return this.rm(m)}
+      else{if(m.falling&&m.fallPeak-m.y>3){m.hp-=1;if(m.hp<=0){this.rm(m);return this.drops(m)}}m.falling=false;m.fallPeak=m.y;m.y+=(fy-m.y)*Math.min(1,dt*14)}
+    }else if(fy==null){m.y-=10*dt;if(m.y<-10)return this.rm(m)}else m.y+=(fy-m.y)*Math.min(1,dt*14);
     let sx=0,sz=0,sp=0,target=null;
     if(m.t==='zombie'&&this.sun(m,dt)){m.burn=(m.burn||0)+dt;if(m.burn>=1){m.burn-=1;m.hp-=2;if(m.hp<=0)return this.rm(m)}}else m.burn=0;
     if(C.saldirir&&ps.length){const candidates=ps.filter(p=>!p.cr&&Math.hypot(p.x-m.x,p.z-m.z)<(C.saldiri_kosulu==='hasar_alinca'?(m.angry>0?24:0):18));candidates.sort((a,b)=>Math.hypot(a.x-m.x,a.z-m.z)-Math.hypot(b.x-m.x,b.z-m.z));target=candidates[0]||null}
@@ -55,7 +59,7 @@ class MobSim{
   hit(m,dmg,fx,fz,sprint){const S=MOBS[m.t]||MOBS.cow;if(S.hp===0)return null;
     if(m.hurt>0){if(dmg<=m.last)return null;m.hp-=dmg-m.last;m.last=dmg;if(m.hp<=0){this.rm(m);return this.drops(m)}return null}
     m.last=dmg;m.hp-=dmg;m.hurt=.5;m.panic=6;m.angry=30;m.px=fx;m.pz=fz;m.tgt=null;const dx=m.x-fx,dz=m.z-fz,l=Math.hypot(dx,dz)||1;const g=sprint?1.8:1;m.kx=dx/l*6*g;m.kz=dz/l*6*g;if(m.hp<=0){this.rm(m);return this.drops(m)}return null}
-  drops(m){if(m.t==='zombie')return Math.random()<.75?[[172,1]]:[];const S=MOBS[m.t]||MOBS.cow,C=S.cfg;if(C){return(C.dusuruler||[]).map(d=>{const min=Math.max(0,Math.floor(+d.min||0)),max=Math.max(min,Math.floor(+d.max||min));return[Math.floor(+d.id),min+Math.floor(Math.random()*(max-min+1))]}).filter(([id,n])=>id>0&&n>0)}const r=n=>1+Math.floor(Math.random()*n);return m.t==='cow'?[[145,r(3)],[180,r(3)]]:[[146,r(2)],[24,1]]}
+  drops(m){if(m.t==='chicken'){const r=n=>1+Math.floor(Math.random()*n),f=Math.floor(Math.random()*3);return[[243,r(2)],...(f?[[245,f]]:[])]}if(m.t==='zombie')return Math.random()<.75?[[172,1]]:[];const S=MOBS[m.t]||MOBS.cow,C=S.cfg;if(C){return(C.dusuruler||[]).map(d=>{const min=Math.max(0,Math.floor(+d.min||0)),max=Math.max(min,Math.floor(+d.max||min));return[Math.floor(+d.id),min+Math.floor(Math.random()*(max-min+1))]}).filter(([id,n])=>id>0&&n>0)}const r=n=>1+Math.floor(Math.random()*n);return m.t==='cow'?[[145,r(3)],[180,r(3)]]:[[146,r(2)],[24,1]]}
   // --- Zombi ---
   sun(m,dt=0){
     if(this.night){m.sunT=0;m.sunNight=true;m.sunCached=false;return false}
@@ -149,16 +153,16 @@ class MobSim{
       const list=cf.dusurme_listesi||[{esya:cf.dusur??({1:2,3:8,6:0,9:0,12:140,13:141,21:20}[q]??q),sans:cf.dusur_sansi,min:cf.dusur_min,max:cf.dusur_max}];
       for(const e of list){if(!(+e.esya>0)||Math.random()*100>=+(e.sans??100))continue;const mn=+(e.min??1),mx=+(e.max??mn),n=mn+Math.floor(Math.random()*(mx-mn+1));if(n>0)out.drops.push([+e.esya,n,X+.5,Y+.5,Z+.5])}}
     return out}
-  list(near,rad=110){return this.mobs.filter(m=>!near||Math.hypot(m.x-near.x,m.z-near.z)<rad).map(m=>[m.id,m.t==='cow'?0:m.t==='sheep'?1:String(m.t),+m.x.toFixed(2),+m.y.toFixed(2),+m.z.toFixed(2),+m.yaw.toFixed(2),m.hp,m.v,m.hurt>0?1:0,m.mv,m.burn?1:0])}
+  list(near,rad=110){return this.mobs.filter(m=>!near||Math.hypot(m.x-near.x,m.z-near.z)<rad).map(m=>[m.id,m.t==='cow'?0:m.t==='sheep'?1:String(m.t),+m.x.toFixed(2),+m.y.toFixed(2),+m.z.toFixed(2),+m.yaw.toFixed(2),m.hp,m.v,m.hurt>0?1:0,m.mv,m.burn?1:0,m.falling?1:0])}
   // Kayıt için tam mob durumu
-  serialize(){return this.mobs.map(m=>({id:m.id,t:m.t,x:+m.x,y:+m.y,z:+m.z,yaw:+m.yaw||0,hp:m.hp,v:m.v||0,panic:m.panic||0,idle:m.idle||0,mv:m.mv||0,angry:m.angry||0,burn:m.burn?1:0,attackCd:m.attackCd||0}))}
+  serialize(){return this.mobs.map(m=>({id:m.id,t:m.t,x:+m.x,y:+m.y,z:+m.z,yaw:+m.yaw||0,hp:m.hp,v:m.v||0,panic:m.panic||0,idle:m.idle||0,mv:m.mv||0,angry:m.angry||0,burn:m.burn?1:0,falling:!!m.falling,fallPeak:m.fallPeak||m.y,attackCd:m.attackCd||0}))}
   restore(list){
     this.mobs=[];if(!Array.isArray(list)||!list.length){this.done=new Set();return}
     let maxId=0;
     for(const m of list){
       if(!m||m.t==null)continue;
       const id=Number.isFinite(+m.id)?(+m.id):this.nid++;
-      this.mobs.push({id,t:m.t,x:+m.x||0,y:+m.y||0,z:+m.z||0,yaw:+m.yaw||0,hp:m.hp==null?10:+m.hp,v:m.v||0,hurt:0,panic:m.panic||0,idle:m.idle||0,tgt:null,kx:0,kz:0,mv:m.mv||0,px:0,pz:0,attackCd:m.attackCd||0,angry:m.angry||0,burn:m.burn?1:0});
+      this.mobs.push({id,t:m.t,x:+m.x||0,y:+m.y||0,z:+m.z||0,yaw:+m.yaw||0,hp:m.hp==null?10:+m.hp,v:m.v||0,hurt:0,panic:m.panic||0,idle:m.idle||0,tgt:null,kx:0,kz:0,mv:m.mv||0,px:0,pz:0,attackCd:m.attackCd||0,angry:m.angry||0,burn:m.burn?1:0,falling:!!m.falling,fallPeak:m.fallPeak||m.y});
       if(id>maxId)maxId=id;
     }
     this.nid=Math.max(this.nid,maxId+1);

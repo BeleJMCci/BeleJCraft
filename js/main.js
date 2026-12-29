@@ -103,9 +103,9 @@ const hit=(px,py,pz)=>{const r=.3,h=playerHeight();for(let x=Math.floor(px-r);x<
 // Eğilirken kenardan düşmemek için: ayakların altında en az bir katı destek var mı?
 const hasGroundSupport=(px,py,pz)=>{const r=.3,y=Math.floor(py-.05);for(let x=Math.floor(px-r);x<=Math.floor(px+r);x++)for(let z=Math.floor(pz-r);z<=Math.floor(pz+r);z++)if(sol(x,y,z))return true;return false};
 // hotbar & envanter & üretim
-Object.assign(NAMES,{17:'Ana Kaya',25:'Lav',27:'Meşale',160:'Çakmak',161:'Çakıl Taşı',19:'Çalışma Masası',100:'Çubuk',110:'Tahta Kazma',111:'Taş Kazma',112:'Demir Kazma',113:'Altın Kazma',114:'Elmas Kazma',120:'Tahta Kürek',121:'Taş Kürek',122:'Demir Kürek',123:'Altın Kürek',124:'Elmas Kürek',130:'Tahta Kılıç',131:'Taş Kılıç',132:'Demir Kılıç',133:'Altın Kılıç',134:'Elmas Kılıç',150:'Tahta Balta',151:'Taş Balta',152:'Demir Balta',153:'Altın Balta',154:'Elmas Balta'});
-const slots=Array(36).fill(null),armorSlots=Array(4).fill(null),ARMOR_SLOT_NAMES=['kask','gogus','bacak','bot'],REC={},ALL=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,18,19,20,22,23,100,110,111,112,113,114,120,121,122,123,124,130,131,132,133,134,150,151,152,153,154,140,141,142,143,144,145,146,147,148,24,25,27,37,160,161],TCOL={110:[160,128,80],111:[130,130,130],112:[216,175,147],113:[252,205,60],114:[93,219,213],120:[160,128,80],121:[130,130,130],122:[216,175,147],123:[252,205,60],124:[93,219,213],130:[160,128,80],131:[130,130,130],132:[216,175,147],133:[252,205,60],134:[93,219,213]};
-let sel=0,cursor=null,craft=Array(9).fill(null),csz=2;
+Object.assign(NAMES,{17:'Ana Kaya',25:'Lav',27:'Meşale',160:'Çakmak',161:'Çakıl Taşı',19:'Çalışma Masası',100:'Çubuk',110:'Tahta Kazma',111:'Taş Kazma',112:'Demir Kazma',113:'Altın Kazma',114:'Elmas Kazma',120:'Tahta Kürek',121:'Taş Kürek',122:'Demir Kürek',123:'Altın Kürek',124:'Elmas Kürek',130:'Tahta Kılıç',131:'Taş Kılıç',132:'Demir Kılıç',133:'Altın Kılıç',134:'Elmas Kılıç',150:'Tahta Balta',151:'Taş Balta',152:'Demir Balta',153:'Altın Balta',154:'Elmas Balta',243:'Çiğ Tavuk Eti',244:'Pişmiş Tavuk Eti',245:'Tüy',246:'Ok',247:'Yay',248:'İplik'});
+const slots=Array(36).fill(null),armorSlots=Array(4).fill(null),ARMOR_SLOT_NAMES=['kask','gogus','bacak','bot'],REC={},ALL=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,18,19,20,22,23,100,110,111,112,113,114,120,121,122,123,124,130,131,132,133,134,150,151,152,153,154,140,141,142,143,144,145,146,147,148,24,25,27,37,160,161,243,244,245,246,247,248],TCOL={110:[160,128,80],111:[130,130,130],112:[216,175,147],113:[252,205,60],114:[93,219,213],120:[160,128,80],121:[130,130,130],122:[216,175,147],123:[252,205,60],124:[93,219,213],130:[160,128,80],131:[130,130,130],132:[216,175,147],133:[252,205,60],134:[93,219,213]};
+let sel=0,cursor=null,craft=Array(9).fill(null),csz=2;let bowCharging=false,bowCharge=0;const ARROWS=new Map();let arrowSeq=1;
 const RR=(rows,o,n)=>REC[rows.map(r=>r.join(',')).join('|')]=[o,n];
 // Özelleştirme uygulamasından eklenen blok/item kayıtlarını oyunun envanterine ve üretim sistemine bağla.
 for(const [id,b] of Object.entries(GORSEL.cfg.bloklar||{})){const n=+id;if(n>0&&n<256){NAMES[n]=b.ad||('Blok '+n);if(!ALL.includes(n))ALL.push(n);}} // DROP burada henüz tanımlı değil; 'dusur' değerleri aşağıda (HARD/NEED/DROP satırından sonra) okunur
@@ -400,7 +400,7 @@ const dn=a=>!!(a==='sprint'?(sprintToggled||V.lock):(keys[KB[a]]||(a==='jump'&&V
   canAct=()=>state=='play'&&!invOpen&&!chatOpen&&!menuOpen()&&!editing;
 function press(a,down){
   if(a=='brk'){if(down){if(canAct())mouseL=true}else{mouseL=false;brk.p=0;crack.visible=false}return}
-  if(a=='use'){if(down){if(canAct()){mouseR=true;doUse()}}else mouseR=false;return}
+  if(a=='use'){if(down){if(canAct()){mouseR=true;if(held()===247){bowCharge=0;bowCharging=true}else doUse()}}else{if(bowCharging){fireBow();bowCharging=false;bowCharge=0}mouseR=false}return}
   if(!down)return;
   if(a==='sprint'){sprintToggled=!sprintToggled;sprintHasMoved=false;return}
   if(a=='inv'){if(state=='play'&&!chatOpen&&!menuOpen()&&!editing)toggleInv();return}
@@ -715,9 +715,31 @@ const me=makePlayerModel(0x478fca);me.visible=false;scene.add(me);
 // el sallama (kırarken / vururken / koyarken) ve kamera açısı (F5)
 let swingT=-1,swingSeq=0,persp=0;
 const startSwing=()=>{if(swingT<0){swingT=0;swingSeq++}};
-function animHand(dt){if(swingT>=0){swingT+=dt/.32;if(swingT>=1)swingT=-1}
-  const s=Math.max(0,swingT),a=Math.sin(s*Math.PI),b=Math.sin(Math.sqrt(s)*Math.PI),c=Math.sin(Math.sqrt(s)*Math.PI*2);
-  hand.position.set(.42-.22*b,-.3+.1*c,-.62-.28*a);hand.rotation.set(b*.8,b*.3,-b*.45)}
+// Birinci şahıs el: eşya değiştirme, yürüme sallanması, bakış gecikmesi, vuruş ve yeme animasyonları
+{const dir=new THREE.Vector3(-.45,.55,-.7).normalize(),q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,-1,0),dir),c=new THREE.Vector3(.06,-.1,.06);
+ arm.scale.y=1.6;arm.quaternion.copy(q);palm.quaternion.copy(q);arm.position.copy(c);palm.position.copy(c).addScaledVector(dir,.336);
+ for(const m of [arm,palm]){const base=m.material.color;m.material=[.8,.65,1,.55,.9,.7].map(f=>new THREE.MeshBasicMaterial({color:base.clone().multiplyScalar(f)}))}} // yüzlere gölge
+const heldPivot=new THREE.Group();hand.add(heldPivot);heldPivot.add(hand.userData.held);
+let hShown=-1,hEquip=1,hWalk=0,hAmp=0,hSwayX=0,hSwayY=0,hYaw=P.yaw,hPitch=P.pitch,hEat=0,hTime=0;
+function setHandItem(id){const m=hand.userData.held;hShown=id;while(m.children.length)m.remove(m.children[0]);m.visible=id!=0;arm.visible=palm.visible=id==0;if(!id)return;
+  updateHeldMesh(m,id);
+  if(id>=100){for(let i=1;i<=6;i++){const l=new THREE.Mesh(m.geometry,m.material);l.position.z=-i*.006;m.add(l)} // düz ikona kalınlık
+    m.position.set(0,0,0);m.rotation.set(0,-1.15,.15);m.scale.setScalar(.75)}
+  else{m.position.set(0,-.02,0);m.rotation.set(.08,Math.PI/4,0);m.scale.setScalar(.8)}}
+function animHand(dt){dt=Math.max(dt,.001);hTime+=dt;
+  if(swingT>=0){swingT+=dt/.3;if(swingT>=1)swingT=-1}
+  const id=held();
+  if(id!==hShown){hEquip=Math.max(0,hEquip-dt*7);if(hEquip===0||hShown<0)setHandItem(id)}else hEquip=Math.min(1,hEquip+dt*5);
+  const speed=P.ground&&!P.fly?Math.hypot(P.vx,P.vz):0;hAmp+=(Math.min(1,speed/4.3)-hAmp)*Math.min(1,dt*8);hWalk+=speed*dt*2.1;
+  const k=Math.min(1,dt*12),dy=Math.atan2(Math.sin(P.yaw-hYaw),Math.cos(P.yaw-hYaw)),dp=P.pitch-hPitch;hYaw+=dy*k;hPitch+=dp*k;
+  hSwayX=Math.max(-.08,Math.min(.08,dy*.25));hSwayY=Math.max(-.08,Math.min(.08,-dp*.25));
+  hEat+=((eatP>0?1:0)-hEat)*Math.min(1,dt*10);
+  const s=Math.max(0,swingT),q=Math.sqrt(s),a=Math.sin(s*s*Math.PI),b=Math.sin(q*Math.PI),c=Math.sin(q*Math.PI*2),d=Math.sin(s*Math.PI);
+  const bx=Math.sin(hWalk)*.035*hAmp,by=-Math.abs(Math.cos(hWalk))*.035*hAmp+Math.sin(hTime*1.6)*.004,chew=Math.abs(Math.sin(hTime*14))*.045*hEat;
+  const X=.46,Y=-.34;
+  hand.position.set(X-.3*b*(1-hEat)+bx+hSwayX-(X-.08)*hEat, Y+.14*c-.45*(1-hEquip)+by+hSwayY+(.1+chew)*hEat, -.66-.16*d+.08*hEat);
+  hand.rotation.set(-b*1.1+.25*hEat, b*.35-a*.3+.5*hEat, -b*.35);
+}
 function cyclePersp(){persp=(persp+1)%3;toast(['Kamera: Birinci Şahıs','Kamera: Üçüncü Şahıs (Arka)','Kamera: Üçüncü Şahıs (Ön)'][persp])}
 function tpCamera(){if(!persp)return;const cp=Math.cos(P.pitch),dx=-Math.sin(P.yaw)*cp,dy=Math.sin(P.pitch),dz=-Math.cos(P.yaw)*cp,sg=persp==1?-1:1,ex=P.x,ey=P.y+eyeHeight(),ez=P.z;
   let t=3.6;for(let d=.25;d<=3.6;d+=.1){if(sol(Math.floor(ex+dx*sg*d),Math.floor(ey+dy*sg*d),Math.floor(ez+dz*sg*d))){t=Math.max(.25,d-.2);break}}
@@ -848,8 +870,43 @@ function playerModifiers(){const c=playerCfg(),active=playerEffectSources(),rule
  return {active,speed:Math.max(-99,speed),jump:Math.max(-99,jump),hpPct:Math.max(-99,hpPct),gorsel,baseSpeed:Number.isFinite(Number(c.hiz))&&c.hiz!==undefined?Math.max(0,Number(c.hiz)):4.3,baseJump:Number.isFinite(Number(c.ziplama))&&c.ziplama!==undefined?Math.max(0,Number(c.ziplama)):8.5,baseHp:Number.isFinite(Number(c.can))&&c.can!==undefined?Math.max(1,Number(c.can)):20};
 }
 function playerMaxHp(){const m=playerModifiers();return Math.max(1,m.baseHp*(1+m.hpPct/100))}
-let lastAudioHeld=-1,audioMobTick=0;function update(dt){
+let lastAudioHeld=-1,audioMobTick=0;function fireBow(){
+  if(!bowCharging||held()!==247)return;
+  const ammo=slots.findIndex(s=>s&&s.id===246);
+  if(!creative&&ammo<0){toast('Okun yok!');return}
+  const charge=Math.min(1,bowCharge),power=Math.max(.18,(charge*charge+2*charge)/3);
+  const cp=Math.cos(P.pitch),dir=new THREE.Vector3(-Math.sin(P.yaw)*cp,Math.sin(P.pitch),-Math.cos(P.yaw)*cp).normalize();
+  const x=P.x+dir.x*.55,y=P.y+eyeHeight()+dir.y*.25,z=P.z+dir.z*.55;
+  const velocity=dir.clone().multiplyScalar(8+power*34),mesh=new THREE.Mesh(new THREE.BoxGeometry(.045,.045,.72),new THREE.MeshBasicMaterial({color:0x9c754c}));
+  mesh.position.set(x,y,z);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),velocity.clone().normalize());scene.add(mesh);
+  ARROWS.set(arrowSeq++,{x,y,z,vx:velocity.x,vy:velocity.y,vz:velocity.z,age:0,mesh});
+  if(!creative){const st=slots[ammo];if(!--st.n)slots[ammo]=null;drawHot()}startSwing();
+}
+function tickArrows(dt){
+  for(const[id,a]of ARROWS){
+    a.age+=dt;if(a.age>12){scene.remove(a.mesh);ARROWS.delete(id);continue}
+    const steps=Math.max(1,Math.ceil(dt*60)),h=dt/steps;let hit=false;
+    for(let q=0;q<steps;q++){
+      const ox=a.x,oy=a.y,oz=a.z;a.vy-=18*h;a.x+=a.vx*h;a.y+=a.vy*h;a.z+=a.vz*h;
+      const bx=Math.floor(a.x),by=Math.floor(a.y),bz=Math.floor(a.z),block=world.get(bx,by,bz);
+      if(block&&block!==18){dropItem(246,1,0,ox,oy,oz,0,0,0,.1);hit=true;break}
+      for(const e of mobList()){
+        const[,t,mx,my,mz]=e;if(Math.hypot(a.x-mx,a.y-(my+.8),a.z-mz)<(t==='chicken'?.42:.55)){
+          const damage=Math.max(1,Math.round(Math.hypot(a.vx,a.vy,a.vz)*.18));
+          if(Net.on)Net.actions.push({type:'mobhit',id:e[0],damage});
+          else{const m=sim.mobs.find(v=>v.id===e[0]);if(m){const drops=sim.hit(m,damage,P.x,P.z,false);if(drops)drops.forEach(([i,n])=>dropItem(i,n,0,m.x,m.y+.4,m.z,rnd(-1,1),2,rnd(-1,1),.3))}}
+          hit=true;break;
+        }
+      }
+      if(hit)break;
+    }
+    if(hit||a.y<-20){scene.remove(a.mesh);ARROWS.delete(id);continue}
+    a.mesh.position.set(a.x,a.y,a.z);a.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),new THREE.Vector3(a.vx,a.vy,a.vz).normalize());
+  }
+}
+function update(dt){
   if(sleeping){P.vx=P.vy=P.vz=0;cam.position.set(P.x,P.y+eyeHeight(),P.z);cam.rotation.set(P.pitch,P.yaw,0);return}
+  if(bowCharging&&mouseR&&held()===247)bowCharge=Math.min(1,bowCharge+dt);tickArrows(dt);
   if(window.BeleSes&&held()!==lastAudioHeld){lastAudioHeld=held();BeleSes.event('item',{item:lastAudioHeld})}if(window.BeleSes){audioMobTick+=dt;if(audioMobTick>=1){audioMobTick=0;for(const m of mobList())BeleSes.event('canli',{mob:m[1],action:'sureli'})}}
   if(!creative)P.fly=false;const pm=playerModifiers();const maxHp=playerMaxHp();if(!Net.on){const sig=pm.hpPct+'|'+pm.baseHp;if(sig!==_playerEffectState){const old=Number(_playerEffectState.split('|')[1])||pm.baseHp;hp=Math.min(maxHp,hp/Math.max(1,old)*maxHp);_playerEffectState=sig}}
   const feetBlock=world.get(Math.floor(P.x),Math.floor(P.y+.5),Math.floor(P.z)),inW0=(()=>{for(let yy=Math.floor(P.y);yy<=Math.floor(P.y+playerHeight()-.09);yy++){const id=world.get(Math.floor(P.x),yy,Math.floor(P.z));if(liquidExtinguishesId(id))return true}return false})(),inAnyLiquid=(()=>{for(let yy=Math.floor(P.y);yy<=Math.floor(P.y+playerHeight()-.09);yy++)if(isLiquidId(world.get(Math.floor(P.x),yy,Math.floor(P.z))))return true;return false})(),inL=lavaAt(P.x,P.y+.3,P.z)||lavaAt(P.x,P.y+1,P.z),inW=inAnyLiquid||inL;
@@ -881,7 +938,7 @@ let lastAudioHeld=-1,audioMobTick=0;function update(dt){
     bt=breakTime(b);brk.p+=dt;if(brk.p>=bt){harvest(x,y,z,b);brk.p=0;brk.k=''}}else brk.p=0;
   atkBar();critTick(dt);
   crack.visible=bt>0&&bt<1e9&&brk.p>0&&!!target;if(crack.visible){crack.position.copy(box.position);crack.material.opacity=Math.min(.85,brk.p/bt)}
-  survival(dt,inW);blockContactTick(dt);fireTick(dt);lavaTick(dt,inW0,inL);tickItems(dt);hand.userData.held.visible=held()!=0;updateHeldMesh(hand.userData.held,held());animHand(dt);updateMe(dt);$('info').textContent=`XYZ: ${P.x.toFixed(1)} ${P.y.toFixed(1)} ${P.z.toFixed(1)}`;nameTick(dt)}
+  survival(dt,inW);blockContactTick(dt);fireTick(dt);lavaTick(dt,inW0,inL);tickItems(dt);animHand(dt);updateMe(dt);$('info').textContent=`XYZ: ${P.x.toFixed(1)} ${P.y.toFixed(1)} ${P.z.toFixed(1)}`;nameTick(dt)}
 let last=performance.now(),ang=0,fpsFrames=0,fpsStamp=performance.now();
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;if(!Net.on)dayNightTick(dt);if(sleeping&&!Net.on){sleepTimer+=dt;if(sleepTimer>=5)wakeMorning()}fpsFrames++;if(now-fpsStamp>=250){const el=$('fps');if(el)el.textContent='FPS: '+Math.round(fpsFrames*1000/(now-fpsStamp));fpsFrames=0;fpsStamp=now;}
   if(clouds.visible!==false)clouds.position.set(P.x,0,P.z);
