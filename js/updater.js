@@ -20,14 +20,17 @@
   // bu durumda installer'ın version.json ile eşitlediği meta etiketi yedektir.
   const versionMeta = document.querySelector('meta[name="bj-version"]');
   const BUILD_VERSION = versionMeta && versionMeta.content ? String(versionMeta.content).trim() : null;
-  const versionLabel = document.getElementById('game-version');
+  // updater.js head içinde yüklenir; menü henüz oluşturulmamış olabilir.
+  // Elemanı her güncellemede yeniden bul, böylece sürüm metni kaybolmaz.
   function setLocalVersion(v) {
     const value = v == null ? '' : String(v).trim();
     window.BJ_LOCAL_VERSION = value || null;
-    if (versionLabel) versionLabel.textContent = value ? ('Oyun sürümü: ' + value) : 'Oyun sürümü: okunamadı';
+    const label = document.getElementById('game-version');
+    if (label) label.textContent = value ? ('Oyun sürümü: ' + value) : 'Oyun sürümü: okunamadı';
     return value || null;
   }
-  setLocalVersion(BUILD_VERSION);
+  // Menüde sabit sürüm yazma; önce version.json okunmasını bekle.
+  // index.html menü metni başlangıçta 'yükleniyor' gösterir.
 
   const statusEl = document.getElementById('update-status');
   const pctEl = document.getElementById('spct');
@@ -65,7 +68,7 @@
   async function loadLocalVersion() {
     try {
       // version.json, açılan index.html ile aynı klasörden çözülür.
-      const localVersionUrl = new URL('version.json', document.baseURI).href;
+      const localVersionUrl = new URL('version.json?cb=' + Date.now(), document.baseURI).href;
       const r = await fetch(localVersionUrl, { cache: 'no-store' });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const j = await r.json();
@@ -150,6 +153,9 @@
     // yanlışlıkla 'eski' kabul edilmez.
     const fetchedLocalVer = await loadLocalVersion();
     const localVer = setLocalVersion(fetchedLocalVer || BUILD_VERSION);
+    const versionLabel = document.getElementById('game-version');
+    if (!fetchedLocalVer && versionLabel) versionLabel.title = 'Yerel version.json okunamadı; derleme sürüm bilgisi kullanılıyor.';
+    else if (versionLabel) versionLabel.title = 'version.json dosyasından okundu.';
 
     // Sürüm hiçbir kaynaktan okunamadıysa yerel sürümü eski varsayma.
     if (!localVer) {

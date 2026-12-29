@@ -135,19 +135,68 @@ class World{
       for(let x=Math.max(0,Math.floor(gx-rl));x<=Math.min(CS-1,Math.ceil(gx+rl));x++)for(let z=Math.max(0,Math.floor(gz-rl));z<=Math.min(CS-1,Math.ceil(gz+rl));z++){
         if(Math.hypot(x-gx,z-gz)>rl)continue;const hcol=hs[x*CS+z];if(hcol<hc-1)continue;
         c[idx(x,hc-1,z)]=25;for(let y=hc;y<=hcol;y++)c[idx(x,y,z)]=0}}
-    // Maden damarları (Minecraft gibi: taşın içinde küme halinde, her maden kendi katmanında)
+    // Maden damarları: her cevher türünün farklı doğal jeolojik biçimi vardır.
+    // Özellikler chunk seed'inden üretildiği için dünya yeniden açıldığında aynı kalır.
     const r=rng((cx*73856093)^(cz*19349663)^(SEED*83492791));
-    const vein=(id,size,y0,y1,low)=>{const lx=Math.floor(r()*CS),lz=Math.floor(r()*CS),top=Math.min(y1,hs[lx*CS+lz]),span=Math.max(0,top-y0),
-        cy=y0+Math.floor((low?r()*r():r())*(span+1)),rad=Math.cbrt(size*.75/Math.PI)*1.05;
-      for(let dx=-3;dx<=3;dx++)for(let dy=-3;dy<=3;dy++)for(let dz=-3;dz<=3;dz++){const x=lx+dx,y=cy+dy,z=lz+dz;if(x<0||x>=CS||z<0||z>=CS||y<1||y>=H)continue;
-        if(Math.hypot(dx,dy,dz)<=rad*(.75+r()*.5)){const i=idx(x,y,z);if(c[i]==3)c[i]=id}}};
-    const oreScale=Math.max(0,Math.min(100,+(WORLD_T.maden_siklik??100)))/100,veins=(id,count,size,y0,y1,low)=>{for(let i=0;i<Math.floor(count*oreScale);i++)vein(id,size,y0,y1,low);if(r()<(count*oreScale)%1)vein(id,size,y0,y1,low)};veins(11,12,14,2,H,false);          // kömür: derinden yeryüzüne kadar her yükseklikte
-    veins(12,7,8,1,H,false);            // demir: yeryüzüne kadar
-    veins(12,3,8,1,28,true);            // demir: alt katmanlarda daha sık
-    for(let i=0;i<3;i++)if(r()<.7*oreScale)vein(13,7,1,22,true);  // altın: derin katman
-    for(let i=0;i<2;i++)if(r()<.5*oreScale)vein(14,4,1,12,true);  // elmas: en derin katman, küçük damar
-    if(r()<.08*oreScale)vein(14,10,1,10,true);                    // nadir büyük elmas damarı
-    if(r()<.15)vein(25,10,2,11,true);                     // taş içinde lav cebi (derin katman)
+    const oreScale=Math.max(0,Math.min(100,+(WORLD_T.maden_siklik??100)))/100;
+    const putOre=(id,x,y,z)=>{if(x<0||x>=CS||z<0||z>=CS||y<1||y>=Math.min(H,hs[x*CS+z]))return;const i=idx(x,y,z);if(c[i]===3)c[i]=id};
+    const blob=(id,cx0,cy0,cz0,rx,ry,rz,rough=.16)=>{
+      const x0=Math.max(0,Math.floor(cx0-rx-1)),x1=Math.min(CS-1,Math.ceil(cx0+rx+1));
+      const z0=Math.max(0,Math.floor(cz0-rz-1)),z1=Math.min(CS-1,Math.ceil(cz0+rz+1));
+      for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){
+        const top=Math.min(H-1,hs[x*CS+z]-1),y0=Math.max(1,Math.floor(cy0-ry-1)),y1=Math.min(top,Math.ceil(cy0+ry+1));
+        for(let y=y0;y<=y1;y++){
+          const n=1+(h3(cx*CS+x+id*13,y+id*7,cz*CS+z)-.5)*rough*2;
+          if(((x-cx0)/rx)**2+((y-cy0)/ry)**2+((z-cz0)/rz)**2<=n)putOre(id,x,y,z);
+        }
+      }
+    };
+    const path=(id,points,radius,vertical=1)=>{
+      for(let i=0;i<points.length;i++){
+        const a=points[i],b=points[Math.min(i+1,points.length-1)],steps=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])*1.4));
+        for(let j=0;j<=steps;j++){const t=j/steps,wig=Math.sin((i+t)*2.1)*.22,xx=a[0]+(b[0]-a[0])*t+wig,yy=a[1]+(b[1]-a[1])*t,zz=a[2]+(b[2]-a[2])*t-wig;
+          blob(id,xx,yy,zz,radius*(.72+r()*.55),Math.max(.7,radius*vertical*(.7+r()*.6)),radius*(.72+r()*.55),.22)}
+      }
+    };
+    const makeOre=(id,kind,count,size,minY,maxY,low=false)=>{
+      const amount=count*oreScale,whole=Math.floor(amount)+(r()<amount%1?1:0);
+      for(let veinNo=0;veinNo<whole;veinNo++){
+        const lx=r()*CS,lz=r()*CS,top=hs[Math.min(CS-1,Math.floor(lx))*CS+Math.min(CS-1,Math.floor(lz))],span=Math.max(0,Math.min(maxY,top-2)-minY);
+        const cy=minY+(low?r()*r():r())*(span+1),base=Math.sqrt(size)*.55;
+        if(kind==='pocket'){ // dar, sıkı ve yuvarlak
+          blob(id,lx,cy,lz,base*.72,base*.62,base*.72,.12);
+        }else if(kind==='long'){ // uzun, ince damar
+          const a=r()*Math.PI*2,len=base*(1.8+r()*1.7),dx=Math.cos(a)*len,dz=Math.sin(a)*len;
+          path(id,[[lx-dx*.5,cy-r()*1.2,lz-dz*.5],[lx,cy+(r()-.5)*2,lz],[lx+dx*.5,cy+(r()-.5)*2,lz+dz]],Math.max(.8,base*.48),.7);
+        }else if(kind==='curved'){ // kıvrılarak ilerleyen damar ve küçük yan kollar
+          const pts=[];let x=lx,y=cy,z=lz,ang=r()*6.28;
+          for(let k=0;k<6;k++){pts.push([x,y,z]);ang+=(r()-.5)*1.15;x+=Math.cos(ang)*(.8+base*.42);z+=Math.sin(ang)*(.8+base*.42);y+=(r()-.5)*1.8}
+          path(id,pts,Math.max(.9,base*.5),.8);
+        }else if(kind==='massive'){ // büyük, düzensiz cevher kütlesi
+          blob(id,lx,cy,lz,base*1.8,base*1.15,base*1.65,.3);
+          for(let k=0;k<5;k++)blob(id,lx+(r()-.5)*base*2.5,cy+(r()-.5)*base*1.5,lz+(r()-.5)*base*2.5,base*(.45+r()*.5),base*(.35+r()*.45),base*(.45+r()*.5),.25);
+        }else if(kind==='rift'){ // yüzeye doğru çıkan dar yarık/damar
+          const surf=Math.min(top,cy+5+r()*Math.max(2,top-cy-4)),lean=(r()-.5)*2;
+          path(id,[[lx,cy,lz],[lx+lean*.3,cy+(surf-cy)*.35,lz+lean],[lx+lean,surf,lz+lean*.5]],Math.max(.8,base*.43),1.9);
+        }else if(kind==='outcrop'){ // yüzeye açılan maden başı; üst katmanda görünür
+          const y=Math.max(minY,top-(2+r()*5));
+          blob(id,lx,y,lz,base*1.1,base*.75,base*1.05,.24);
+          path(id,[[lx,y-base*.6,lz],[lx+(r()-.5)*1.5,top,lz+(r()-.5)*1.5]],Math.max(.9,base*.42),1.3);
+        }
+      }
+    };
+    // Kömür: yaygın, küçük kümeler + uzun kıvrımlı damarlar; geniş yükseklik aralığı.
+    makeOre(11,'pocket',8,13,3,H,false);makeOre(11,'curved',3,10,5,H,false);
+    // Demir: orta boy kütleler ve yer yer uzun damarlar.
+    makeOre(12,'massive',3,15,4,Math.min(H,48),true);makeOre(12,'long',4,9,8,H,false);
+    // Altın: daha derin, dar ve kıvrımlı damarlar; nadiren yüzeye yaklaşan yarık.
+    makeOre(13,'curved',3,8,2,28,true);makeOre(13,'rift',1,7,5,25,true);
+    // Elmas: çok derin, küçük ve sıkı kümeler; çok nadiren devasa bir damar.
+    makeOre(14,'pocket',3,5,1,14,true);makeOre(14,'massive',r()<.07?1:0,16,1,11,true);
+    // Nadir yüzey maden çıkıntıları: özellikle kömür/demir, çok seyrek altın.
+    makeOre(11,'outcrop',1,7,WL+2,H,false);makeOre(12,'outcrop',r()<.24?1:0,6,WL+2,H,false);
+    if(r()<.025)makeOre(13,'outcrop',1,4,WL+2,H,false);
+    if(r()<.15)blob(25,2+r()*(CS-4),3+r()*8,2+r()*(CS-4),1.7,1.3,1.7,.15); // taş içi lav cebi
     // Havaya (mağara/boşluk) temas eden madenler %50 ihtimalle taş'a döner
     const ORE_IDS={11:1,12:1,13:1,14:1};
     for(let lx=0;lx<CS;lx++)for(let lz=0;lz<CS;lz++)for(let y=1;y<H-1;y++){
