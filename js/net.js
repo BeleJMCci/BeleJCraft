@@ -95,14 +95,14 @@ const Net = {
       if(!m){const color=new THREE.Color().setHSL(hash(id.charCodeAt(0),id.charCodeAt(1)),.7,.55);m=makePlayerModel(color);scene.add(m);this.m[id]=m;m.position.set(o.x,o.y,o.z);}
       let d=this.d[id];if(!d)d=this.d[id]=loc.appendChild(document.createElement('i'));
       // Ölü oyuncu: yeniden doğana kadar model ve locator göstergesi gizli kalır.
-      if(o.dead){m.visible=false;d.style.display='none';continue}else{m.visible=true;d.style.display='';}
+      if(o.dead){d.style.display='none';if(!m.userData.deathT){m.userData.deathT=.0001;m.userData.deathFx=typeof deathDust==='function'?deathDust(m.position.x,m.position.y,m.position.z):null}m.userData.deathT+=.016;m.visible=m.userData.deathT<.25;m.rotation.z=-Math.min(Math.PI/2,m.userData.deathT/.08*Math.PI/2);if(m.userData.deathFx){const fx=m.userData.deathFx;fx.t+=.016;for(const q of fx.group.children){q.position.addScaledVector(q.userData.v,.016);q.material.opacity=Math.max(0,.75-fx.t*2.5)}if(fx.t>=.25){scene.remove(fx.group);m.userData.deathFx=null}}continue}else{m.userData.deathT=0;m.rotation.z=0;m.visible=true;d.style.display='';}
       const u=m.userData,now=performance.now(),dt=Math.min(.1,Math.max(.001,(now-(u.lt||now))/1000));u.lt=now;
       const px=m.position.x,pz=m.position.z;m.position.lerp(new THREE.Vector3(o.x,o.y,o.z),.35);m.rotation.y=o.yaw;m.scale.y=o.sneak?.72:1;
       const spd=Math.min(8,Math.hypot(m.position.x-px,m.position.z-pz)/dt);
       if(o.swg!==undefined&&o.swg!==u.swg){if(u.swg!==undefined)u.st=0;u.swg=o.swg}
       let sw=-1;if(u.st>=0){u.st+=dt/.32;if(u.st>=1)u.st=-1;sw=u.st}
       animPlayer(m,spd,dt,sw,o.pitch||0);
-      tintPlayer(m,o.hurt);m.rotation.z=o.sleep?1.35:(o.hurt?.18:0);
+      tintPlayer(m,o.hurt);m.rotation.z=o.sleep?1.35:0;
       m.userData.held.visible=!!o.held;updateHeldMesh(m.userData.held,o.held||0);
       if(typeof applyArmorVisual==='function'){const arm=(o.arm||[]).map(x=>x?{id:x[0]||x.id,n:x[1]||1,d:x[2]||0}:null);applyArmorVisual(m,arm);}
       let df=Math.atan2(-(o.x-P.x),-(o.z-P.z))-P.yaw;df=Math.atan2(Math.sin(df),Math.cos(df));

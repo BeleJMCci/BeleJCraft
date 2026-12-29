@@ -495,13 +495,13 @@ function knock(v,dx,dz){const l=Math.hypot(dx,dz);if(v&&!v.dead&&l>.001)v.kb={x:
 function takeKb(id){const v=players[id],k=v?.kb;if(k)delete v.kb;return k}
 function hurtP(id,dmg,msg){const v=players[id];if(v.dead||v.cr)return;v.health=Math.max(0,(v.health??20)-dmg);if(v.health<=0)respawnP(id,msg)}
 function boomS(o){for(const e of o.changes){edits.push(e);const k=e[0]+','+e[1]+','+e[2];if(!e[3]&&chests[k]){for(const i of chests[k])if(i)spawnItem(i.id,i.n,i.d||0,e[0]+.5,e[1]+.5,e[2]+.5,0,2.5,0,.5);delete chests[k];chestsJson=JSON.stringify(chests);chestVer++}}
-  for(const[i,n,x,y,z]of o.drops)spawnItem(i,n,0,x,y,z,(Math.random()-.5)*3,3,(Math.random()-.5)*3,.5);
+  for(const[i,n,d=0,x,y,z]of o.drops)spawnItem(i,n,d,x,y,z,(Math.random()-.5)*3,3,(Math.random()-.5)*3,.5);
   for(const r of o.players){const v=players[r.id];if(!v||v.dead||v.cr)continue;if(r.kx||r.kz)knock(v,r.kx,r.kz);hurtP(r.id,armorCut(v,r.damage),'TNT patlamasında öldün.')}}
 function mobAct(id,a,p){
   if(a.type==='ignite'){const x=Math.floor(+a.x),y=Math.floor(+a.y),z=Math.floor(+a.z);if(SIM&&!p.dead&&heldId(p)===160&&Math.hypot(x-p.x,y-p.y,z-p.z)<8&&SIM.w.get(x,y,z)===39){SIM.ignite(x,y,z);edits.push([x,y,z,40])}return}
   if(a.type==='mobhit'&&SIM){if(p.dead)return;const m=SIM.mobs.find(x=>x.id===a.id);if(!m)return;if(Math.hypot(m.x-p.x,m.y+.5-(p.y+1.2),m.z-p.z)>4.5)return;
     const now=Date.now();if(now-(p.lastMob||0)<350)return;p.lastMob=now;
-    const dmg=EsyaLib.weaponDamage(cfgNow(),heldId(p));applyWear(id,p,'saldiri');const d=SIM.hit(m,dmg,p.x,p.z);if(d)d.forEach(([i,n])=>spawnItem(i,n,0,m.x,m.y+.4,m.z,(Math.random()-.5)*3,3,(Math.random()-.5)*3,.5))}
+    const dmg=EsyaLib.weaponDamage(cfgNow(),heldId(p));applyWear(id,p,'saldiri');const d=SIM.hit(m,dmg,p.x,p.z);if(d)d.forEach(([i,n,dur=0])=>spawnItem(i,n,dur,m.x,m.y+.4,m.z,(Math.random()-.5)*3,3,(Math.random()-.5)*3,.5))}
   else if(a.type==='wear')wearAct(id,a,p);
   else if(a.type==='use_liquid')liquidAct(id,a,p);
   else if(a.type==='hurt'){if(!p.cr)hurtP(id,Math.min(20,Math.max(0,+a.amount||0)),`${p.name} öldü.`);}

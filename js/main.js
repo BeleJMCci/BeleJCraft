@@ -103,8 +103,8 @@ const hit=(px,py,pz)=>{const r=.3,h=playerHeight();for(let x=Math.floor(px-r);x<
 // Eğilirken kenardan düşmemek için: ayakların altında en az bir katı destek var mı?
 const hasGroundSupport=(px,py,pz)=>{const r=.3,y=Math.floor(py-.05);for(let x=Math.floor(px-r);x<=Math.floor(px+r);x++)for(let z=Math.floor(pz-r);z<=Math.floor(pz+r);z++)if(sol(x,y,z))return true;return false};
 // hotbar & envanter & üretim
-Object.assign(NAMES,{17:'Ana Kaya',25:'Lav',27:'Meşale',160:'Çakmak',161:'Çakıl Taşı',19:'Çalışma Masası',100:'Çubuk',110:'Tahta Kazma',111:'Taş Kazma',112:'Demir Kazma',113:'Altın Kazma',114:'Elmas Kazma',120:'Tahta Kürek',121:'Taş Kürek',122:'Demir Kürek',123:'Altın Kürek',124:'Elmas Kürek',130:'Tahta Kılıç',131:'Taş Kılıç',132:'Demir Kılıç',133:'Altın Kılıç',134:'Elmas Kılıç',150:'Tahta Balta',151:'Taş Balta',152:'Demir Balta',153:'Altın Balta',154:'Elmas Balta',243:'Çiğ Tavuk Eti',244:'Pişmiş Tavuk Eti',245:'Tüy',246:'Ok',247:'Yay',248:'İplik'});
-const slots=Array(36).fill(null),armorSlots=Array(4).fill(null),ARMOR_SLOT_NAMES=['kask','gogus','bacak','bot'],REC={},ALL=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,18,19,20,22,23,100,110,111,112,113,114,120,121,122,123,124,130,131,132,133,134,150,151,152,153,154,140,141,142,143,144,145,146,147,148,24,25,27,37,160,161,243,244,245,246,247,248],TCOL={110:[160,128,80],111:[130,130,130],112:[216,175,147],113:[252,205,60],114:[93,219,213],120:[160,128,80],121:[130,130,130],122:[216,175,147],123:[252,205,60],124:[93,219,213],130:[160,128,80],131:[130,130,130],132:[216,175,147],133:[252,205,60],134:[93,219,213]};
+Object.assign(NAMES,{17:'Ana Kaya',25:'Lav',27:'Meşale',160:'Çakmak',161:'Çakıl Taşı',19:'Çalışma Masası',100:'Çubuk',110:'Tahta Kazma',111:'Taş Kazma',112:'Demir Kazma',113:'Altın Kazma',114:'Elmas Kazma',120:'Tahta Kürek',121:'Taş Kürek',122:'Demir Kürek',123:'Altın Kürek',124:'Elmas Kürek',130:'Tahta Kılıç',131:'Taş Kılıç',132:'Demir Kılıç',133:'Altın Kılıç',134:'Elmas Kılıç',150:'Tahta Balta',151:'Taş Balta',152:'Demir Balta',153:'Altın Balta',154:'Elmas Balta',243:'Çiğ Tavuk Eti',244:'Pişmiş Tavuk Eti',245:'Tüy',246:'Ok',247:'Yay',248:'İplik',249:'Örümcek Gözü',250:'Barut',251:'Kemik'});
+const slots=Array(36).fill(null),armorSlots=Array(4).fill(null),ARMOR_SLOT_NAMES=['kask','gogus','bacak','bot'],REC={},ALL=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,18,19,20,22,23,100,110,111,112,113,114,120,121,122,123,124,130,131,132,133,134,150,151,152,153,154,140,141,142,143,144,145,146,147,148,24,25,27,37,160,161,243,244,245,246,247,248,249,250,251],TCOL={110:[160,128,80],111:[130,130,130],112:[216,175,147],113:[252,205,60],114:[93,219,213],120:[160,128,80],121:[130,130,130],122:[216,175,147],123:[252,205,60],124:[93,219,213],130:[160,128,80],131:[130,130,130],132:[216,175,147],133:[252,205,60],134:[93,219,213]};
 let sel=0,cursor=null,craft=Array(9).fill(null),csz=2;let bowCharging=false,bowCharge=0;const ARROWS=new Map();let arrowSeq=1;
 const RR=(rows,o,n)=>REC[rows.map(r=>r.join(',')).join('|')]=[o,n];
 // Özelleştirme uygulamasından eklenen blok/item kayıtlarını oyunun envanterine ve üretim sistemine bağla.
@@ -710,7 +710,7 @@ function animPlayer(m,spd,dt,sw,pitch,crouch){const u=m.userData;u.ph+=spd*dt*2.
 const hand=new THREE.Group(),arm=new THREE.Mesh(new THREE.BoxGeometry(.17,.32,.18),new THREE.MeshBasicMaterial({color:0x478fca})),palm=new THREE.Mesh(new THREE.BoxGeometry(.16,.16,.18),new THREE.MeshBasicMaterial({color:0xd8a77b})),heldHand=new THREE.Mesh(new THREE.BoxGeometry(.13,.42,.13),new THREE.MeshBasicMaterial({color:0xb38a52}));arm.position.set(0,-.12,0);palm.position.set(0,-.34,-.015);heldHand.position.set(.02,-.25,-.14);hand.add(arm,palm,heldHand);hand.userData.held=heldHand;hand.position.set(.42,-.3,-.62);handCam.add(hand);scene.add(cam);
 // Hasar alan oyuncu modeli moblardaki gibi kızarır (eldeki eşya malzemeleri paylaşıldığı için atlanır)
 function tintPlayer(m,on){m.traverse(o=>{if(!o.material||o===m.userData.held)return;for(const t of[].concat(o.material)){const b=t.userData.base||(t.userData.base=t.color.clone());t.color.copy(b);if(on)t.color.multiply(HURTC)}})}
-let meHurt=0,meHp=20;
+let meHurt=0,meHp=20,localDeathFx=null,localDeathT=0;
 const me=makePlayerModel(0x478fca);me.visible=false;scene.add(me);
 // el sallama (kırarken / vururken / koyarken) ve kamera açısı (F5)
 let swingT=-1,swingSeq=0,persp=0;
@@ -739,6 +739,8 @@ function animHand(dt){dt=Math.max(dt,.001);hTime+=dt;
   const X=.46,Y=-.34;
   hand.position.set(X-.3*b*(1-hEat)+bx+hSwayX-(X-.08)*hEat, Y+.14*c-.45*(1-hEquip)+by+hSwayY+(.1+chew)*hEat, -.66-.16*d+.08*hEat);
   hand.rotation.set(-b*1.1+.25*hEat, b*.35-a*.3+.5*hEat, -b*.35);
+  // Yay gerildikçe eldeki yay geriye çekilir ve kol gerilim pozuna geçer.
+  if(bowCharging&&id===247){const pull=Math.min(1,bowCharge);hand.position.z+=pull*.22;hand.rotation.x-=pull*.42;hand.rotation.z+=pull*.12;}
 }
 function cyclePersp(){persp=(persp+1)%3;toast(['Kamera: Birinci Şahıs','Kamera: Üçüncü Şahıs (Arka)','Kamera: Üçüncü Şahıs (Ön)'][persp])}
 function tpCamera(){if(!persp)return;const cp=Math.cos(P.pitch),dx=-Math.sin(P.yaw)*cp,dy=Math.sin(P.pitch),dz=-Math.cos(P.yaw)*cp,sg=persp==1?-1:1,ex=P.x,ey=P.y+eyeHeight(),ez=P.z;
@@ -787,7 +789,7 @@ let dead=false,burnT=0,lavaT=.5,blockHurtT=0,rspPend=false,hp=20,food=20,sat=5,e
 const sim=new MobSim(world);sim.onlyLoaded=true;const health=()=>Net.on?(Net.health??20):hp,mobList=()=>Net.on?Net.mobs:sim.list(P,96);
 function heal(a){if(Net.on)Net.actions.push({type:'heal',amount:a});else hp=Math.min(playerMaxHp(),hp+a)}
 function hurt(a){if(dead||creative)return;const red=Math.min(.8,armorDefense()*.04);a=Math.max(.5,a*(1-red));if(Net.on)Net.actions.push({type:'hurt',amount:a});else{hp=Math.max(0,hp-a);if(hp<=0)die()}}
-function respawn(){dead=false;burnT=0;lavaT=.5;hp=playerMaxHp();food=20;sat=5;exh=0;P.x=SP.x;P.z=SP.z;P.y=SP.y;P.vx=P.vy=P.vz=0;P.fly=false;lastH=20;fallPeak=P.y;wasAir=false;
+function respawn(){localDeathFx=null;localDeathT=0;me.rotation.z=0;me.visible=false;dead=false;burnT=0;lavaT=.5;hp=playerMaxHp();food=20;sat=5;exh=0;P.x=SP.x;P.z=SP.z;P.y=SP.y;P.vx=P.vy=P.vz=0;P.fly=false;lastH=20;fallPeak=P.y;wasAir=false;
   if(Net.on){rspPend=true;Net.actions.push({type:'respawn'})}}
 function onRespawn(){food=20;sat=5;exh=0;lastH=20;burnT=0;lavaT=.5}
 const sI=[0,1,2].map(s=>statIcon('heart',s)),fI=[0,1,2].map(s=>statIcon('food',s));
@@ -822,7 +824,7 @@ function survival(dt,inW){
 function applyBoom(o){emitFire(o.x+.5,o.y,o.z+.5,120,2,2);shake=1;
   for(const[x,y,z,id]of o.changes){const k=x+','+y+','+z;if(!id){for(const s of[storage[k],furnaces[k]?.s])if(s)s.forEach(i=>i&&dropItem(i.id,i.n,i.d,x+.5,y+.5,z+.5,rnd(-1,1),2.5,rnd(-1,1),.5));delete storage[k];delete furnaces[k]}world.set(x,y,z,id)}
   for(const k of new Set(o.changes.map(([x,,z])=>(x>>4)+','+(z>>4))))for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const[cx,cz]=k.split(',').map(Number);if(meshes.has(world.k(cx+a,cz+b)))loadChunk(cx+a,cz+b)}
-  for(const[id,n,x,y,z]of o.drops)dropItem(id,n,0,x,y,z,rnd(-1.5,1.5),3,rnd(-1.5,1.5),.5);
+  for(const[id,n,d=0,x,y,z]of o.drops)dropItem(id,n,d,x,y,z,rnd(-1.5,1.5),3,rnd(-1.5,1.5),.5);
   for(const p of o.players)if(!creative){P.kx=p.kx;P.kz=p.kz;if(p.kx||p.kz){P.vy=7;P.ground=false}hurt(p.damage)}}
 function camFx(dt){
   const mov=P.ground&&!P.fly&&(P.vx||P.vz),sp=dn('sprint')&&!sneakHeld()&&food>6&&mov;
@@ -843,7 +845,7 @@ function camFx(dt){
 function mobTarget(){let best=null,bd=3;for(const e of mobList()){const[,t,x,y,z]=e,d=rayBox(x,y,z,.45,t==='zombie'?1.95:t?1.3:1.4,bd);if(d!=null){bd=d;best=e}}return best?{e:best,d:bd}:null}
 function attackMob(e){const h=takeHit();if(window.BeleSes)BeleSes.event('canli',{mob:e[1],action:'hasar'});const dmg=EsyaLib.attackDamage(GORSEL.cfg,held(),h.charge,h.crit);startSwing();wear('saldiri');if(!creative)exh+=.1;if(h.crit)critFx(e[2],e[3]+.9,e[4]);
   if(Net.on)Net.actions.push({type:'mobhit',id:e[0],damage:dmg,...h});
-  else{const m=sim.mobs.find(x=>x.id==e[0]);if(m){const d=sim.hit(m,dmg,P.x,P.z,h.sprint);if(d&&window.BeleSes)BeleSes.event('canli',{mob:m.t,action:'olme'});if(d)d.forEach(([i,n])=>dropItem(i,n,0,m.x,m.y+.4,m.z,rnd(-1.5,1.5),3,rnd(-1.5,1.5),.5))}}}
+  else{const m=sim.mobs.find(x=>x.id==e[0]);if(m){const d=sim.hit(m,dmg,P.x,P.z,h.sprint);if(d&&window.BeleSes)BeleSes.event('canli',{mob:m.t,action:'olme'});if(d)d.forEach(([i,n,dur=0])=>dropItem(i,n,dur,m.x,m.y+.4,m.z,rnd(-1.5,1.5),3,rnd(-1.5,1.5),.5))}}}
 // chunk akışı — bakış yönündekiler önce, arkadakiler (uzaksa) hiç üretilmez
 function stream(bud){const pcx=Math.floor(P.x/16),pcz=Math.floor(P.z/16),t0=performance.now();
   const flx=-Math.sin(P.yaw),flz=-Math.cos(P.yaw);let best;
@@ -894,7 +896,7 @@ function tickArrows(dt){
         const[,t,mx,my,mz]=e;if(Math.hypot(a.x-mx,a.y-(my+.8),a.z-mz)<(t==='chicken'?.42:.55)){
           const damage=Math.max(1,Math.round(Math.hypot(a.vx,a.vy,a.vz)*.18));
           if(Net.on)Net.actions.push({type:'mobhit',id:e[0],damage});
-          else{const m=sim.mobs.find(v=>v.id===e[0]);if(m){const drops=sim.hit(m,damage,P.x,P.z,false);if(drops)drops.forEach(([i,n])=>dropItem(i,n,0,m.x,m.y+.4,m.z,rnd(-1,1),2,rnd(-1,1),.3))}}
+          else{const m=sim.mobs.find(v=>v.id===e[0]);if(m){const drops=sim.hit(m,damage,P.x,P.z,false);if(drops)drops.forEach(([i,n,dur=0])=>dropItem(i,n,dur,m.x,m.y+.4,m.z,rnd(-1,1),2,rnd(-1,1),.3))}}
           hit=true;break;
         }
       }
@@ -946,7 +948,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
   if(typeof splash!='undefined'&&splash.on)splashTick(dt);else stream();if(!meshes.has(world.k(Math.floor(P.x/16),Math.floor(P.z/16)))){draw();return}
   document.body.classList.toggle('playing',state=='play'&&!menuOpen()&&!invOpen&&!chatOpen&&!editing&&$('death').style.display!='flex');
   if(state=='menu'){ang+=dt*.1;cam.position.set(P.x,P.y+6,P.z);cam.rotation.set(-.2,ang,0);me.visible=false;hand.visible=false}
-  else if(state=='dead'){}
+  else if(state=='dead'){if(persp>0&&me.visible){localDeathT+=dt;me.rotation.z=-Math.min(Math.PI/2,localDeathT/.08*Math.PI/2);if(localDeathFx){localDeathFx.t+=dt;for(const q of localDeathFx.group.children){q.position.addScaledVector(q.userData.v,dt);q.material.opacity=Math.max(0,.75-localDeathFx.t*2.5)}if(localDeathFx.t>=.25){scene.remove(localDeathFx.group);localDeathFx=null}}if(localDeathT>=.25)me.visible=false}}
   else if(document.pointerLockElement||mobileEnabled)update(dt);
   fxTick(dt);Net.render();MobView.update(mobList(),dt);if(!document.pointerLockElement&&!mobileEnabled)$('hurtfx').style.opacity=0;draw()}
 requestAnimationFrame(frame);
@@ -1043,7 +1045,7 @@ function lavaTick(dt,inWater,inL){const fire=$('fire');
 function useLighter(){if(!target)return;{const[a,b,c]=target.hit;if(world.get(a,b,c)==39){startSwing();if(Net.on)Net.actions.push({type:'ignite',x:a,y:b,z:c});else{sim.ignite(a,b,c);remesh(a,b,c)}wear('kullanim',a,b,c);return}}if(!target.prev)return;const[x,y,z]=target.prev;if(world.get(x,y,z)!=0)return;startSwing();edit(x,y,z,26);const f=fireB.get(x+','+y+','+z);if(f){f.own=true;f.t=FIRE_LIFE}wear('kullanim',x,y,z)} // ateş = 10 sn yaşayan blok
 
 // ===================== Ölüm ekranı =====================
-function die(){if(dead)return;dead=true;state='dead';mouseL=mouseR=false;brk.p=0;brk.k='';crack.visible=false;V.jump=false;V.hold=false;V.lock=false;joy.x=joy.y=0;
+function die(){if(dead)return;dead=true;state='dead';if(persp>0){me.visible=true;localDeathT=0;localDeathFx=typeof deathDust==='function'?deathDust(P.x,P.y,P.z):null;}mouseL=mouseR=false;brk.p=0;brk.k='';crack.visible=false;V.jump=false;V.hold=false;V.lock=false;joy.x=joy.y=0;
   if(invOpen)closeInv(true);if(chatOpen)closeChat(true);document.exitPointerLock();$('fire').style.display='none';$('lavafx').style.display='none';$('death').style.display='flex'}
 function voidKill(){if(dead)return;if(Net.on)Net.actions.push({type:'kill'});else hp=0;die()}
 
