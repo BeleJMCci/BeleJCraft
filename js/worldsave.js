@@ -116,7 +116,7 @@ const WorldSave={
   collect(state){
     const edits=[];if(state.worldEdits)for(const[k,id]of state.worldEdits){const p=k.split(',');edits.push([+p[0],+p[1],+p[2],id])}
     return {version:1,name:safeName(state.worldName)||'Dünya',seed:state.seed|0,savedAt:Date.now(),dayTick:state.dayTick|0,
-      player:{x:state.x,y:state.y,z:state.z,yaw:state.yaw,pitch:state.pitch,hp:state.hp,food:state.food,creative:!!state.creative,slots:state.slots,armor:state.armor,sel:state.sel|0},
+      player:{x:state.x,y:state.y,z:state.z,yaw:state.yaw,pitch:state.pitch,hp:state.hp,food:state.food,creative:!!state.creative,slots:state.slots,armor:state.armor,sel:state.sel|0,dim:state.dim|0},
       edits,storage:state.storage||{},furnaces:state.furnaces||{},mobs:state.mobs||[]};
   }
 };

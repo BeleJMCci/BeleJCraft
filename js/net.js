@@ -59,13 +59,20 @@ const Net = {
       // Envanter anlık görüntüsü yalnızca değişince gönderilir; sunucu dayanıklılığı/sıvı işlemlerini bu yansıma üzerinde DOĞRULAR.
       const inv=slots.map(s=>s?[s.id,s.n,s.d||0]:0),invStr=JSON.stringify(inv),sendInv=invStr!==this.lastInv,chStr=JSON.stringify(storage);
       const arm=armorSlots.map(s=>s?[s.id,s.n,s.d||0]:0);
-      const r=await this.post({id:this.id,name:this.name,x:P.x,y:P.y,z:P.z,yaw:P.yaw,pitch:P.pitch,sneak:sneakHeld(),swg:swingSeq,held:held(),say,actions,edits:out,since:this.since,...(chStr!==this.lastCh?{chests:storage}:{}),cv:this.cv,cs:this.cs,ack:this.tpN,sel,cr:creative,wv:this.wvAck,ownerKey:this.ownerKey,dev:this.dev,password:this.password||'',...(sendInv?{inv}:{}),arm});
+      const r=await this.post({id:this.id,name:this.name,x:P.x,y:P.y,z:P.z,yaw:P.yaw,pitch:P.pitch,sneak:sneakHeld(),swg:swingSeq,held:held(),say,actions,edits:out,dim:typeof DIM!=='undefined'?DIM:0,since:this.since,...(chStr!==this.lastCh?{chests:storage}:{}),cv:this.cv,cs:this.cs,ack:this.tpN,sel,cr:creative,wv:this.wvAck,ownerKey:this.ownerKey,dev:this.dev,password:this.password||'',...(sendInv?{inv}:{}),arm});
       if(sendInv)this.lastInv=invStr;this.lastCh=chStr;
       this.handle(r);
     } catch(e) { this.out=out.concat(this.out); this.msgs=say.concat(this.msgs); this.actions=actions.concat(this.actions); }
     this.busy=0;
   },
   handle(r) {
+    if(r.portal&&typeof switchDimension==='function'){
+      const to=r.portal.dim|0;if(to!==DIM)switchDimension(to);
+      if(Number.isFinite(r.portal.x)){P.x=r.portal.x;P.y=r.portal.y;P.z=r.portal.z;P.vx=P.vy=P.vz=0}
+      if(typeof portalCooldown!=='undefined'){portalCooldown=5;portalTimer=0}
+      if(typeof toast==='function')toast((typeof dimLabel==='function'?dimLabel(DIM):('boyut '+DIM))+' boyutuna geçildi');
+      if(typeof stream==='function')stream(40);
+    }
     if(r.seed!==undefined&&r.seed!==SEED)resetWorld(r.seed);
     if(r.ban){this.banned(r.ban);return;}
     if(r.kick){if(r.warn){try{sessionStorage.bj_warn=r.warn}catch(e){}}clearInterval(this.iv);this.on=false;try{this.ws&&this.ws.close()}catch(e){}document.exitPointerLock();try{if(r.reason)sessionStorage.kick=r.reason}catch(e){}location.reload();return;}
@@ -79,7 +86,10 @@ const Net = {
       for(const p of r.inv||[])if(p.v>this.wvAck)slots[p.s]=p.id?(p.d>0?{id:p.id,n:p.n,d:p.d}:{id:p.id,n:p.n}):null;
       if(r.wv>this.wvAck){this.wvAck=r.wv;this.lastInv='';drawHot();if(invOpen)renderInv()}}
     for(const t of r.notes||[])toast(t);
-    for(const e of r.edits||[]) { const [x,y,z,b]=e; world.set(x,y,z,b); const cx=x>>4,cz=z>>4; if(meshes.has(world.k(cx,cz)))loadChunk(cx,cz); }
+    for(const e of r.edits||[]) { const x=e[0],y=e[1],z=e[2],b=e[3],ed=e.length>4?e[4]:0;
+      if(typeof DIM!=='undefined'&&ed!==DIM){if(typeof dimEdits!=='undefined')dimEdits[ed|0].set(x+','+y+','+z,b|0);continue}
+      world.set(x,y,z,b); if(typeof dimEdits!=='undefined')dimEdits[DIM].set(x+','+y+','+z,b|0); if(typeof worldEdits!=='undefined')worldEdits.set(x+','+y+','+z,b|0);
+      const cx=x>>4,cz=z>>4; if(meshes.has(world.k(cx,cz)))loadChunk(cx,cz); }
     // Konum yalnızca sunucu ışınlama/ölme gönderdiğinde değişir.
     // Eskiden her yanıttaki gecikmeli konum uygulandığı için karakter sürekli geri ışınlanıyordu.
     if(r.kb&&!creative){P.kx=r.kb.x;P.kz=r.kb.z;if(P.ground){P.vy=r.kb.y;P.ground=false}}

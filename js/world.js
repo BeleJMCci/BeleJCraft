@@ -9,7 +9,9 @@ let FLAT_WORLD=false, FLAT_RADIUS=5;
 const semiBlok=b=>typeof BLOCK_SEMI!=='undefined'&&!!BLOCK_SEMI[b];
 let SEED=0,SV=0;
 function setSeed(s){SEED=s;SV=s*.7311}
-const TR={6:1,9:1,18:1,20:1,21:1,26:1,27:1};
+const TR={6:1,9:1,18:1,20:1,21:1,26:1,27:1,29:1};
+let WORLD_DIM=0;
+function setWorldDim(d){WORLD_DIM=(d|0)?1:0}
 // Editörde işaretlenen şeffaf bloklar yüz kapatmaz; ışık ve AO hesaplarında da geçirgendir.
 const transparentBlock=b=>!!TR[b]||!!(typeof GORSEL!=='undefined'&&GORSEL.cfg&&GORSEL.cfg.bloklar&&GORSEL.cfg.bloklar[b]&&GORSEL.cfg.bloklar[b].seffaf);
 const hash=(x,z)=>{const n=Math.sin(x*127.1+z*311.7+SV)*43758.5453;return n-Math.floor(n)};
@@ -105,6 +107,7 @@ class World{
     if(cs.every(([a,b])=>Math.max(Math.abs(cx-a),Math.abs(cz-b))>d))this.c.delete(k)}}
   gen(c,cx,cz){
     const idx=(x,y,z)=>(x*H+y)*CS+z,hs=new Int16Array(CS*CS),bs=new Uint8Array(CS*CS);let maxY=0;
+    if(WORLD_DIM===1){this.genNether(c,cx,cz,idx);return}
     // Düzenleme modu: spawn çevresinde Ana Kaya platformu (FLAT_RADIUS), gerisi hiçlik
     if(FLAT_WORLD){
       c.fill(0);
@@ -232,6 +235,44 @@ class World{
         }else{const bid=Math.max(1,Math.min(255,+st.blok||3));for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){const x=bx+dx,z=bz+dz;if(x>=0&&x<CS&&z>=0&&z<CS)c[idx(x,base+1,z)]=bid}maxY=Math.max(maxY,base+1)}
       }}
     c.maxY=maxY+2}
+  // Nether: nether taşı zemin/tavan, lav gölleri, engebeli sütunlar (ağaç/su yok)
+  genNether(c,cx,cz,idx){
+    c.fill(0);let maxY=0;
+    const floorBase=28, ceilY=Math.min(H-2,72);
+    for(let lx=0;lx<CS;lx++)for(let lz=0;lz<CS;lz++){
+      const wx=cx*CS+lx,wz=cz*CS+lz;
+      // Engebeli zemin yüksekliği
+      const n1=vn(wx/40+3.1,wz/40+7.7),n2=vn(wx/12,wz/12);
+      let h=floorBase+Math.floor(n1*10+n2*4);
+      h=Math.max(8,Math.min(ceilY-8,h));
+      // Lav okyanusu bölgelerinde zemin daha alçak
+      const lavaSea=vn(wx/90+1.2,wz/90+4.5);
+      if(lavaSea<.22)h=Math.min(h,12+Math.floor(lavaSea*20));
+      for(let y=0;y<=h;y++){
+        let id=28; // nether taşı
+        if(y===0)id=17; // ana kaya alt
+        else if(y<4&&lavaSea<.28)id=25; // alt lav
+        else if(y===h&&lavaSea<.18)id=25; // yüzey lav gölü
+        c[idx(lx,y,lz)]=id;
+      }
+      // Tavan
+      const ch=ceilY-Math.floor(vn(wx/25,wz/25)*3);
+      for(let y=ch;y<H;y++)c[idx(lx,y,lz)]=y===H-1?17:28;
+      // Lav sütunları / dikey lav
+      if(hash(wx*2.1,wz*3.3)<.008){
+        const top=Math.min(ch-1,h+8+Math.floor(hash(wx,wz)*12));
+        for(let y=h+1;y<=top;y++)if(!c[idx(lx,y,lz)])c[idx(lx,y,lz)]=25;
+      }
+      // Stalaktit / sütun
+      if(hash(wx*1.9+9,wz*2.7+1)<.012){
+        const ph=h+1+Math.floor(hash(wx+4,wz+8)*Math.max(4,ch-h-4));
+        for(let y=h+1;y<ph&&y<ch;y++)c[idx(lx,y,lz)]=28;
+      }
+      if(ch>maxY)maxY=ch;
+      if(h>maxY)maxY=h;
+    }
+    c.maxY=maxY;
+  }
   get(x,y,z){if(y<0)return 0;if(y>=H)return 0;return this.chunk(x>>4,z>>4)[((x&15)*H+y)*CS+(z&15)]}
   set(x,y,z,id){if(y<0||y>=H)return;const c=this.chunk(x>>4,z>>4);c[((x&15)*H+y)*CS+(z&15)]=id;c.dirty=1;if(id==26&&typeof fireSet=='function')fireSet(x,y,z);if(id&&y>c.maxY)c.maxY=y}
   build(cx,cz){

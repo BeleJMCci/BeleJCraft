@@ -296,7 +296,7 @@ function runLocalCommand(text){
       if(flags.eat||flags.damage!=null){window._itemMeta=window._itemMeta||{};window._itemMeta[itemId]=Object.assign(window._itemMeta[itemId]||{},{yenilebilir:!!flags.eat,aclik:flags.eat&&flags.eat.aclik,yeme_can:flags.eat&&flags.eat.can,hasar:flags.damage})}}
     if(flags.health!=null){const h=flags.health===0?1e9:flags.health;if(Net.on)Net.actions.push({type:'heal',amount:h});else hp=Math.min(playerMaxHp?playerMaxHp():20,h);hud()}
     say('Verildi: #'+itemId+' x'+miktar);return}
-  if(line==='/konum'){say('Konum: X='+P.x.toFixed(1)+' Y='+P.y.toFixed(1)+' Z='+P.z.toFixed(1));return}
+  if(line==='/konum'){say('Konum: X='+P.x.toFixed(1)+' Y='+P.y.toFixed(1)+' Z='+P.z.toFixed(1)+'  ['+dimLabel(DIM)+']');return}
   if(line==='/op'||line==='/deop'){say('Bu komut yalnızca çok oyunculuda kullanılır.');return}
   say('Bilinmeyen komut: '+line);
 }
@@ -481,16 +481,234 @@ function blokTemaslariniKontrolEt(x,y,z,id){
  }
 }
 const worldEdits=new Map();let activeWorldName='';
+// Boyut: 0 = Dünya, 1 = Nether
+let DIM=0;
+const dimEdits=[new Map(), new Map()];
+const OBS_ID=16, PORTAL_ID=29, NETHER_STONE=28, FIRE_ID=26;
+let portalCooldown=0, portalTimer=0;
+function dimLabel(d){return d===1?'Nether':'Dünya'}
+
 function edit(x,y,z,id){
- const eski=world.get(x,y,z);world.set(x,y,z,id);remesh(x,y,z,Math.max(blockLight(eski),blockLight(id)));if(Net.on)Net.out.push([x,y,z,id]);
- worldEdits.set(x+','+y+','+z,id|0);
+ const eski=world.get(x,y,z);world.set(x,y,z,id);remesh(x,y,z,Math.max(blockLight(eski),blockLight(id)));
+ if(Net.on)Net.out.push([x,y,z,id,DIM]);
+ worldEdits.set(x+','+y+','+z,id|0);dimEdits[DIM].set(x+','+y+','+z,id|0);
  if(id)blokTemaslariniKontrolEt(x,y,z,id)
 }
-function applyWorldEdits(list){if(!Array.isArray(list))return;for(const e of list){if(!Array.isArray(e)||e.length<4)continue;const x=+e[0],y=+e[1],z=+e[2],id=+e[3];world.set(x,y,z,id);worldEdits.set(x+','+y+','+z,id|0)}}
-async function saveActiveWorld(){if(!activeWorldName||typeof WorldSave==='undefined'||Net.on)return;try{const name=WorldSave.safeName(activeWorldName)||activeWorldName;activeWorldName=name;const data=WorldSave.collect({worldName:name,seed:SEED,dayTick:worldTicks,x:P.x,y:P.y,z:P.z,yaw:P.yaw,pitch:P.pitch,hp,food,creative,slots:slots.map(s=>s?{id:s.id,n:s.n,d:s.d||0}:null),armor:armorSlots.map(s=>s?{id:s.id,n:s.n,d:s.d||0}:null),sel,storage,furnaces,worldEdits,mobs:(sim&&sim.serialize)?sim.serialize():(sim?sim.mobs:[])});data.name=name;await WorldSave.save(name,data)}catch(e){console.warn('Kayıt:',e)}}
+function applyWorldEdits(list,dim){if(!Array.isArray(list))return;const d=dim==null?DIM:(dim|0);
+ for(const e of list){if(!Array.isArray(e)||e.length<4)continue;const x=+e[0],y=+e[1],z=+e[2],id=+e[3];
+  if(d===DIM){world.set(x,y,z,id);worldEdits.set(x+','+y+','+z,id|0)}
+  dimEdits[d].set(x+','+y+','+z,id|0)}}
+
+function _isObs(x,y,z){return world.get(x,y,z)===OBS_ID}
+function _portalEmpty(x,y,z){const b=world.get(x,y,z);return !b||b===FIRE_ID||b===PORTAL_ID}
+// Ateş noktasından X veya Z ekseninde portal çerçevesi dene (MC: min iç 2x3, çerçeve obsidyen)
+function _tryFrameFromCell(axis, cx, cy, cz){
+  if(!_portalEmpty(cx,cy,cz))return null;
+  // Yatay sınırlar
+  let minA=0,maxA=0;
+  if(axis==='x'){
+    while(_portalEmpty(cx+minA-1,cy,cz)&&minA>-22)minA--;
+    while(_portalEmpty(cx+maxA+1,cy,cz)&&maxA<22)maxA++;
+  }else{
+    while(_portalEmpty(cx,cy,cz+minA-1)&&minA>-22)minA--;
+    while(_portalEmpty(cx,cy,cz+maxA+1)&&maxA<22)maxA++;
+  }
+  const w=maxA-minA+1;if(w<2||w>21)return null;
+  // Dikey
+  let minY=0,maxY=0;
+  while(_portalEmpty(cx,cy+minY-1,cz)&&minY>-22)minY--;
+  while(_portalEmpty(cx,cy+maxY+1,cz)&&maxY<22)maxY++;
+  const h=maxY-minY+1;if(h<3||h>21)return null;
+  const ix0=axis==='x'?cx+minA:cx, iz0=axis==='z'?cz+minA:cz, iy0=cy+minY;
+  // Tüm iç boş
+  for(let i=0;i<w;i++)for(let j=0;j<h;j++){
+    const x=axis==='x'?ix0+i:ix0, z=axis==='z'?iz0+i:iz0, y=iy0+j;
+    if(!_portalEmpty(x,y,z))return null;
+  }
+  // Alt/üst kenar obsidyen
+  for(let i=-1;i<=w;i++){
+    const x=axis==='x'?ix0+i:ix0, z=axis==='z'?iz0+i:iz0;
+    if(!_isObs(x,iy0-1,z)||!_isObs(x,iy0+h,z))return null;
+  }
+  // Yan kenarlar
+  for(let j=-1;j<=h;j++){
+    const y=iy0+j;
+    if(axis==='x'){if(!_isObs(ix0-1,y,iz0)||!_isObs(ix0+w,y,iz0))return null}
+    else{if(!_isObs(ix0,y,iz0-1)||!_isObs(ix0,y,iz0+w))return null}
+  }
+  return {axis,ix0,iy0,iz0,w,h};
+}
+function tryFormPortal(fx,fy,fz){
+  // Ateş ve komşu boş hücrelerden dene
+  const cells=[[fx,fy,fz]];
+  for(const[dx,dy,dz] of [[0,0,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0],[0,-1,0]])cells.push([fx+dx,fy+dy,fz+dz]);
+  let frame=null;
+  for(const[x,y,z] of cells){
+    frame=_tryFrameFromCell('x',x,y,z)||_tryFrameFromCell('z',x,y,z);
+    if(frame)break;
+  }
+  if(!frame)return false;
+  const {axis,ix0,iy0,iz0,w,h}=frame;
+  for(let i=0;i<w;i++)for(let j=0;j<h;j++){
+    const x=axis==='x'?ix0+i:ix0, z=axis==='z'?iz0+i:iz0, y=iy0+j;
+    if(world.get(x,y,z)!==PORTAL_ID)edit(x,y,z,PORTAL_ID);
+  }
+  if(world.get(fx,fy,fz)===FIRE_ID)edit(fx,fy,fz,0);
+  toast('Nether geçidi açıldı!');
+  return true;
+}
+
+function findPortalNear(tx,ty,tz,radius){
+  const r=radius|0;let best=null,bestD=1e9;
+  for(const[k,id]of dimEdits[DIM]){
+    if(id!==PORTAL_ID)continue;
+    const parts=k.split(','),x=+parts[0],y=+parts[1],z=+parts[2];
+    const d=Math.hypot(x-tx,z-tz)+Math.abs(y-ty)*.25;
+    if(d<bestD&&Math.hypot(x-tx,z-tz)<=r){bestD=d;best={x,y,z}}
+  }
+  for(let x=tx-r;x<=tx+r;x++)for(let z=tz-r;z<=tz+r;z++){
+    if(Math.hypot(x-tx,z-tz)>r)continue;
+    for(let y=Math.max(1,ty-16);y<=Math.min(H-2,ty+16);y++){
+      if(world.get(x,y,z)===PORTAL_ID){
+        const d=Math.hypot(x-tx,z-tz)+Math.abs(y-ty)*.25;
+        if(d<bestD){bestD=d;best={x,y,z}}
+      }
+    }
+  }
+  return best;
+}
+
+function placePortalFrame(cx,cy,cz,axis){
+  const w=2,h=3,ix0=cx,iy0=cy,iz0=cz;
+  for(let dx=-2;dx<=3;dx++)for(let dz=-2;dz<=3;dz++){
+    const x=cx+dx,z=cz+dz;
+    if(!world.get(x,cy-1,z)||world.get(x,cy-1,z)===25)edit(x,cy-1,z,DIM===1?NETHER_STONE:3);
+  }
+  for(let i=-1;i<=w;i++){
+    const x=axis==='x'?ix0+i:ix0, z=axis==='z'?iz0+i:iz0;
+    edit(x,iy0-1,z,OBS_ID);edit(x,iy0+h,z,OBS_ID);
+  }
+  for(let j=-1;j<=h;j++){
+    const y=iy0+j;
+    if(axis==='x'){edit(ix0-1,y,iz0,OBS_ID);edit(ix0+w,y,iz0,OBS_ID)}
+    else{edit(ix0,y,iz0-1,OBS_ID);edit(ix0,y,iz0+w,OBS_ID)}
+  }
+  for(let i=0;i<w;i++)for(let j=0;j<h;j++){
+    const x=axis==='x'?ix0+i:ix0, z=axis==='z'?iz0+i:iz0, y=iy0+j;
+    edit(x,y,z,PORTAL_ID);
+  }
+  return {x:ix0+0.5,y:iy0,z:iz0+0.5};
+}
+
+function createPortalAt(tx,ty,tz){
+  let gy=Math.max(2,Math.min(H-8,Math.floor(ty)));
+  let found=false;
+  for(let y=gy;y>=2;y--){
+    if(sol(tx,y,tz)&&!sol(tx,y+1,tz)&&!sol(tx,y+2,tz)){gy=y+1;found=true;break}
+  }
+  if(!found){
+    for(let y=gy;y<H-8;y++){
+      if(sol(tx,y,tz)&&!sol(tx,y+1,tz)){gy=y+1;found=true;break}
+    }
+  }
+  if(!found){
+    gy=Math.max(4,Math.min(H-10,32));
+    for(let dx=-2;dx<=3;dx++)for(let dz=-1;dz<=2;dz++)edit(tx+dx,gy-1,tz+dz,DIM===1?NETHER_STONE:3);
+  }
+  // Clear air for frame
+  for(let dx=-1;dx<=2;dx++)for(let dy=0;dy<=4;dy++)for(let dz=-1;dz<=1;dz++){
+    const b=world.get(tx+dx,gy+dy,tz+dz);
+    if(b&&b!==OBS_ID&&b!==PORTAL_ID)edit(tx+dx,gy+dy,tz+dz,0);
+  }
+  return placePortalFrame(tx,gy,tz,'x');
+}
+
+function switchDimension(toDim){
+  if(toDim===DIM)return;
+  DIM=toDim|0;
+  if(typeof setWorldDim==='function')setWorldDim(DIM);
+  for(const k of[...ITEMS.keys()])killItem(k);goneItems.clear();
+  world.c.clear();
+  for(const[,ms]of meshes)ms.forEach(rm);meshes.clear();
+  if(sim){sim.mobs=[];if(sim.done)sim.done.clear()}
+  if(typeof fireB!=='undefined')fireB.clear();
+  worldEdits.clear();
+  for(const[k,id]of dimEdits[DIM]){
+    const parts=k.split(','),x=+parts[0],y=+parts[1],z=+parts[2];
+    world.set(x,y,z,id);worldEdits.set(k,id);
+  }
+  try{
+    if(DIM===1){
+      scene.background=new THREE.Color(0x1a0505);
+      if(scene.fog){scene.fog.color.set(0x2a0808);scene.fog.near=4;scene.fog.far=Math.min(80,R*16-10)}
+    }else{
+      dayNightTick(0);
+      if(scene.fog)scene.fog.far=R*16-10;
+    }
+  }catch(e){}
+  stream(40);
+}
+
+function portalTravel(){
+  if(portalCooldown>0)return;
+  const from=DIM, to=from===0?1:0;
+  const scale=from===0?(1/8):8;
+  let tx=Math.floor(P.x*scale), tz=Math.floor(P.z*scale), ty=Math.floor(P.y);
+  if(Net.on){
+    Net.actions.push({type:'portal',from:from,to:to,x:P.x,y:P.y,z:P.z,tx:tx,ty:ty,tz:tz});
+    portalCooldown=4;portalTimer=0;return;
+  }
+  switchDimension(to);
+  let dest=findPortalNear(tx,ty,tz,64);
+  if(!dest) dest=createPortalAt(tx,ty,tz);
+  P.x=dest.x;P.y=dest.y;P.z=dest.z;
+  P.vx=0;P.vy=0;P.vz=0;
+  portalCooldown=5;portalTimer=0;
+  toast(dimLabel(DIM)+' boyutuna geçildi');
+  stream(40);
+}
+
+function portalTick(dt){
+  if(portalCooldown>0){portalCooldown-=dt;return}
+  const bx=Math.floor(P.x),by=Math.floor(P.y),bz=Math.floor(P.z);
+  const inPortal=world.get(bx,by,bz)===PORTAL_ID||world.get(bx,by+1,bz)===PORTAL_ID;
+  if(inPortal){portalTimer+=dt;if(portalTimer>=2)portalTravel()}
+  else portalTimer=0;
+}
+
+async function saveActiveWorld(){if(!activeWorldName||typeof WorldSave==='undefined'||Net.on)return;try{const name=WorldSave.safeName(activeWorldName)||activeWorldName;activeWorldName=name;
+  const owEdits=[],neEdits=[];
+  for(const[k,id]of dimEdits[0]){const parts=k.split(',');owEdits.push([+parts[0],+parts[1],+parts[2],id])}
+  for(const[k,id]of dimEdits[1]){const parts=k.split(',');neEdits.push([+parts[0],+parts[1],+parts[2],id])}
+  const data=WorldSave.collect({worldName:name,seed:SEED,dayTick:worldTicks,x:P.x,y:P.y,z:P.z,yaw:P.yaw,pitch:P.pitch,hp,food,creative,dim:DIM,
+    slots:slots.map(s=>s?{id:s.id,n:s.n,d:s.d||0}:null),armor:armorSlots.map(s=>s?{id:s.id,n:s.n,d:s.d||0}:null),sel,storage,furnaces,
+    worldEdits:dimEdits[0],mobs:(sim&&sim.serialize)?sim.serialize():(sim?sim.mobs:[])});
+  data.name=name;data.netherEdits=neEdits;data.edits=owEdits;
+  if(data.player)data.player.dim=DIM;
+  await WorldSave.save(name,data)}catch(e){console.warn('Kayıt:',e)}}
 // Otomatik kayıt: aynı dünyanın üstüne yazar (yeni dünya oluşturmaz)
 setInterval(()=>{if(state==='play'&&activeWorldName&&!Net.on)saveActiveWorld()},30000);
-async function enterWorld(name,data){activeWorldName=WorldSave.safeName(name)||name;worldEdits.clear();const seed=(data&&Number.isFinite(+data.seed))?+data.seed:Math.floor(Math.random()*1e9);resetWorld(seed);if(data){if(Number.isFinite(+data.dayTick))worldTicks=+data.dayTick;applyWorldEdits(data.edits);if(data.storage){for(const k of Object.keys(storage))delete storage[k];Object.assign(storage,data.storage)}if(data.furnaces){for(const k of Object.keys(furnaces))delete furnaces[k];Object.assign(furnaces,data.furnaces)}const pl=data.player;if(pl){if(Number.isFinite(pl.x)){P.x=pl.x;P.y=pl.y;P.z=pl.z;P.yaw=pl.yaw||0;P.pitch=pl.pitch||0}if(pl.hp!=null)hp=pl.hp;if(pl.food!=null)food=pl.food;if(Array.isArray(pl.slots))for(let i=0;i<36;i++)slots[i]=pl.slots[i]?{id:pl.slots[i].id,n:pl.slots[i].n,d:pl.slots[i].d||0}:null;if(Array.isArray(pl.armor))for(let i=0;i<4;i++)armorSlots[i]=pl.armor[i]?{id:pl.armor[i].id,n:pl.armor[i].n,d:pl.armor[i].d||0}:null;if(pl.sel!=null)sel=pl.sel|0;if(pl.creative!=null)creative=!!pl.creative}if(sim&&sim.restore)sim.restore(data.mobs||[])}dayNightTick(0);drawHot();play()}
+async function enterWorld(name,data){activeWorldName=WorldSave.safeName(name)||name;worldEdits.clear();dimEdits[0].clear();dimEdits[1].clear();
+ const seed=(data&&Number.isFinite(+data.seed))?+data.seed:Math.floor(Math.random()*1e9);
+ DIM=0;if(typeof setWorldDim==='function')setWorldDim(0);
+ resetWorld(seed);
+ if(data){
+  if(Number.isFinite(+data.dayTick))worldTicks=+data.dayTick;
+  applyWorldEdits(data.edits,0);
+  applyWorldEdits(data.netherEdits,1);
+  if(data.storage){for(const k of Object.keys(storage))delete storage[k];Object.assign(storage,data.storage)}
+  if(data.furnaces){for(const k of Object.keys(furnaces))delete furnaces[k];Object.assign(furnaces,data.furnaces)}
+  const pl=data.player;if(pl){
+   if(Number.isFinite(pl.x)){P.x=pl.x;P.y=pl.y;P.z=pl.z;P.yaw=pl.yaw||0;P.pitch=pl.pitch||0}
+   if(pl.hp!=null)hp=pl.hp;if(pl.food!=null)food=pl.food;
+   if(Array.isArray(pl.slots))for(let i=0;i<36;i++)slots[i]=pl.slots[i]?{id:pl.slots[i].id,n:pl.slots[i].n,d:pl.slots[i].d||0}:null;
+   if(Array.isArray(pl.armor))for(let i=0;i<4;i++)armorSlots[i]=pl.armor[i]?{id:pl.armor[i].id,n:pl.armor[i].n,d:pl.armor[i].d||0}:null;
+   if(pl.sel!=null)sel=pl.sel|0;if(pl.creative!=null)creative=!!pl.creative;
+   if((pl.dim|0)===1){const px=P.x,py=P.y,pz=P.z;switchDimension(1);P.x=px;P.y=py;P.z=pz}
+  }
+  if(sim&&sim.restore)sim.restore(data.mobs||[])
+ }
+ dayNightTick(0);drawHot();play()}
 let selectedWorld='';
 async function refreshWorldList(){const box=$('world-list'),msg=$('world-msg');if(!box)return;box.innerHTML='';if(msg)msg.textContent='';const setBtns=on=>{['b-world-play','b-world-del','b-world-edit','b-world-export'].forEach(id=>{const el=$(id);if(el)el.disabled=!on})};setBtns(!!selectedWorld);
  try{if(typeof WorldSave==='undefined'){box.innerHTML='<div class="w-empty">Kayıt sistemi yüklenemedi</div>';return}
@@ -856,9 +1074,9 @@ function camFx(dt){
     cam.position.y+=w*k*.12;cam.rotation.x+=w*k*.05}
   $('hurtfx').style.opacity=Math.min(.6,shake*.9)}
 function mobTarget(){let best=null,bd=3;for(const e of mobList()){const[,t,x,y,z]=e,d=rayBox(x,y,z,.45,t==='zombie'?1.95:t?1.3:1.4,bd);if(d!=null){bd=d;best=e}}return best?{e:best,d:bd}:null}
-function attackMob(e){const h=takeHit();if(window.BeleSes)BeleSes.event('canli',{mob:e[1],action:'hasar'});const dmg=EsyaLib.attackDamage(GORSEL.cfg,held(),h.charge,h.crit);startSwing();wear('saldiri');if(!creative)exh+=.1;if(h.crit)critFx(e[2],e[3]+.9,e[4]);
+function attackMob(e){const h=takeHit();if(window.BeleSes)BeleSes.event('canli',{mob:e[1],action:'hasar',x:e[2],y:e[3],z:e[4]});const dmg=EsyaLib.attackDamage(GORSEL.cfg,held(),h.charge,h.crit);startSwing();wear('saldiri');if(!creative)exh+=.1;if(h.crit)critFx(e[2],e[3]+.9,e[4]);
   if(Net.on)Net.actions.push({type:'mobhit',id:e[0],damage:dmg,...h});
-  else{const m=sim.mobs.find(x=>x.id==e[0]);if(m){const d=sim.hit(m,dmg,P.x,P.z,h.sprint);if(d&&window.BeleSes)BeleSes.event('canli',{mob:m.t,action:'olme'});if(d)d.forEach(([i,n,dur=0])=>dropItem(i,n,dur,m.x,m.y+.4,m.z,rnd(-1.5,1.5),3,rnd(-1.5,1.5),.5))}}}
+  else{const m=sim.mobs.find(x=>x.id==e[0]);if(m){const d=sim.hit(m,dmg,P.x,P.z,h.sprint);if(d&&window.BeleSes)BeleSes.event('canli',{mob:m.t,action:'olme',x:m.x,y:m.y,z:m.z});if(d)d.forEach(([i,n,dur=0])=>dropItem(i,n,dur,m.x,m.y+.4,m.z,rnd(-1.5,1.5),3,rnd(-1.5,1.5),.5))}}}
 // chunk akışı — bakış yönündekiler önce, arkadakiler (uzaksa) hiç üretilmez
 function stream(bud){const pcx=Math.floor(P.x/16),pcz=Math.floor(P.z/16),t0=performance.now();
   const flx=-Math.sin(P.yaw),flz=-Math.cos(P.yaw);let best;
@@ -922,7 +1140,7 @@ function tickArrows(dt){
 function update(dt){
   if(sleeping){P.vx=P.vy=P.vz=0;cam.position.set(P.x,P.y+eyeHeight(),P.z);cam.rotation.set(P.pitch,P.yaw,0);return}
   if(bowCharging&&mouseR&&held()===247)bowCharge=Math.min(1,bowCharge+dt);tickArrows(dt);
-  if(window.BeleSes&&held()!==lastAudioHeld){lastAudioHeld=held();BeleSes.event('item',{item:lastAudioHeld})}if(window.BeleSes){audioMobTick+=dt;if(audioMobTick>=1){audioMobTick=0;for(const m of mobList())BeleSes.event('canli',{mob:m[1],action:'sureli'})}}
+  if(window.BeleSes){BeleSes.setListener(P.x,P.y+1.0,P.z);if(held()!==lastAudioHeld){lastAudioHeld=held();BeleSes.event('item',{item:lastAudioHeld})}audioMobTick+=dt;if(audioMobTick>=1){audioMobTick=0;for(const m of mobList())BeleSes.event('canli',{mob:m[1],action:'sureli',x:m[2],y:m[3],z:m[4]})}}
   if(!creative)P.fly=false;const pm=playerModifiers();const maxHp=playerMaxHp();if(!Net.on){const sig=pm.hpPct+'|'+pm.baseHp;if(sig!==_playerEffectState){const old=Number(_playerEffectState.split('|')[1])||pm.baseHp;hp=Math.min(maxHp,hp/Math.max(1,old)*maxHp);_playerEffectState=sig}}
   const feetBlock=world.get(Math.floor(P.x),Math.floor(P.y+.5),Math.floor(P.z)),inW0=(()=>{for(let yy=Math.floor(P.y);yy<=Math.floor(P.y+playerHeight()-.09);yy++){const id=world.get(Math.floor(P.x),yy,Math.floor(P.z));if(liquidExtinguishesId(id))return true}return false})(),inAnyLiquid=(()=>{for(let yy=Math.floor(P.y);yy<=Math.floor(P.y+playerHeight()-.09);yy++)if(isLiquidId(world.get(Math.floor(P.x),yy,Math.floor(P.z))))return true;return false})(),inL=lavaAt(P.x,P.y+.3,P.z)||lavaAt(P.x,P.y+1,P.z),inW=inAnyLiquid||inL;
   // Yaprak bloğunun içinden geçen oyuncunun (tek oyunculu veya çok oyunculu istemci)
@@ -955,7 +1173,7 @@ function update(dt){
   crack.visible=bt>0&&bt<1e9&&brk.p>0&&!!target;if(crack.visible){crack.position.copy(box.position);crack.material.opacity=Math.min(.85,brk.p/bt)}
   survival(dt,inW);blockContactTick(dt);fireTick(dt);lavaTick(dt,inW0,inL);tickItems(dt);animHand(dt);updateMe(dt);$('info').textContent=`XYZ: ${P.x.toFixed(1)} ${P.y.toFixed(1)} ${P.z.toFixed(1)}`;nameTick(dt)}
 let last=performance.now(),ang=0,fpsFrames=0,fpsStamp=performance.now();
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;if(!Net.on)dayNightTick(dt);if(sleeping&&!Net.on){sleepTimer+=dt;if(sleepTimer>=5)wakeMorning()}fpsFrames++;if(now-fpsStamp>=250){const el=$('fps');if(el)el.textContent='FPS: '+Math.round(fpsFrames*1000/(now-fpsStamp));fpsFrames=0;fpsStamp=now;}
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;if(!Net.on)dayNightTick(dt);if(state==='play'&&!dead&&!sleeping)portalTick(dt);if(sleeping&&!Net.on){sleepTimer+=dt;if(sleepTimer>=5)wakeMorning()}fpsFrames++;if(now-fpsStamp>=250){const el=$('fps');if(el)el.textContent='FPS: '+Math.round(fpsFrames*1000/(now-fpsStamp));fpsFrames=0;fpsStamp=now;}
   if(clouds.visible!==false)clouds.position.set(P.x,0,P.z);
   sunLight.target.position.set(P.x,P.y,P.z);
   if(typeof splash!='undefined'&&splash.on)splashTick(dt);else stream();if(!meshes.has(world.k(Math.floor(P.x/16),Math.floor(P.z/16)))){draw();return}
@@ -966,7 +1184,9 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
   fxTick(dt);Net.render();MobView.update(mobList(),dt);if(!document.pointerLockElement&&!mobileEnabled)$('hurtfx').style.opacity=0;draw()}
 requestAnimationFrame(frame);
 
-function resetWorld(s){for(const k of[...ITEMS.keys()])killItem(k);goneItems.clear();setSeed(s);worldEdits.clear();world.c.clear();for(const[,ms]of meshes)ms.forEach(rm);meshes.clear();sim.mobs=[];sim.done.clear();
+function resetWorld(s){for(const k of[...ITEMS.keys()])killItem(k);goneItems.clear();setSeed(s);worldEdits.clear();
+  dimEdits[0].clear();dimEdits[1].clear();DIM=0;if(typeof setWorldDim==='function')setWorldDim(0);
+  world.c.clear();for(const[,ms]of meshes)ms.forEach(rm);meshes.clear();sim.mobs=[];sim.done.clear();
   storage={};for(const k in furnaces)delete furnaces[k];SP=findSpawn();P.x=SP.x;P.y=SP.y;P.z=SP.z;P.vy=0;lx=P.x;lz=P.z;stream(40)}
 let nameT=0,nameKey='';
 function nameTick(dt){const s=slots[sel],key=sel+':'+(s?s.id:0);if(key!=nameKey){nameKey=key;nameT=s?2.6:0}if(nameT>0)nameT-=dt;
@@ -1055,7 +1275,28 @@ function lavaTick(dt,inWater,inL){const fire=$('fire');
   else{lavaT=.5;if(burnT>0){const b=burnT;burnT=Math.max(0,burnT-dt);if((b>2.5&&burnT<=2.5)||(b>0&&burnT<=0))hurt(1)}}
   const on=inL||burnT>0;if(on){fxAcc+=dt*90;const n=Math.floor(fxAcc);fxAcc-=n;emitFire(P.x,P.y,P.z,n)}
   fire.style.display=on&&persp==0?'block':'none'}
-function useLighter(){if(!target)return;{const[a,b,c]=target.hit;if(world.get(a,b,c)==39){startSwing();if(Net.on)Net.actions.push({type:'ignite',x:a,y:b,z:c});else{sim.ignite(a,b,c);remesh(a,b,c)}wear('kullanim',a,b,c);return}}if(!target.prev)return;const[x,y,z]=target.prev;if(world.get(x,y,z)!=0)return;startSwing();edit(x,y,z,26);const f=fireB.get(x+','+y+','+z);if(f){f.own=true;f.t=FIRE_LIFE}wear('kullanim',x,y,z)} // ateş = 10 sn yaşayan blok
+function useLighter(){if(!target)return;{const[a,b,c]=target.hit;if(world.get(a,b,c)==39){startSwing();if(Net.on)Net.actions.push({type:'ignite',x:a,y:b,z:c});else{sim.ignite(a,b,c);remesh(a,b,c)}wear('kullanim',a,b,c);return}}
+  const hit=target.hit,prev=target.prev;
+  if(hit){const hx=hit[0],hy=hit[1],hz=hit[2];if(world.get(hx,hy,hz)===OBS_ID){
+    startSwing();
+    let fx=hx,fy=hy,fz=hz;
+    if(prev){fx=prev[0];fy=prev[1];fz=prev[2]} else {fy=hy+1}
+    if(world.get(fx,fy,fz)===0||world.get(fx,fy,fz)===FIRE_ID){
+      if(world.get(fx,fy,fz)!==FIRE_ID)edit(fx,fy,fz,FIRE_ID);
+      const f=fireB.get(fx+','+fy+','+fz);if(f){f.own=true;f.t=FIRE_LIFE}
+    }
+    if(Net.on)Net.actions.push({type:'portal_light',x:fx,y:fy,z:fz,ox:hx,oy:hy,oz:hz});
+    else{if(!tryFormPortal(fx,fy,fz))tryFormPortal(hx,hy,hz)}
+    wear('kullanim',hx,hy,hz);return}}
+  if(!target.prev)return;const x=target.prev[0],y=target.prev[1],z=target.prev[2];if(world.get(x,y,z)!=0)return;
+  startSwing();edit(x,y,z,26);const f=fireB.get(x+','+y+','+z);if(f){f.own=true;f.t=FIRE_LIFE}
+  if(Net.on)Net.actions.push({type:'portal_light',x:x,y:y,z:z});
+  else{
+    tryFormPortal(x,y,z);
+    const dirs=[[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0],[0,-1,0]];
+    for(const d of dirs)tryFormPortal(x+d[0],y+d[1],z+d[2]);
+  }
+  wear('kullanim',x,y,z)}
 
 // ===================== Ölüm ekranı =====================
 function die(){if(dead)return;dead=true;state='dead';if(persp>0){me.visible=true;localDeathT=0;localDeathFx=typeof deathDust==='function'?deathDust(P.x,P.y,P.z):null;}mouseL=mouseR=false;brk.p=0;brk.k='';crack.visible=false;V.jump=false;V.hold=false;V.lock=false;joy.x=joy.y=0;

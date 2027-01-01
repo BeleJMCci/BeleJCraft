@@ -44,7 +44,7 @@ function applyWorldData(data){
   activeWorldName=data.name||activeWorldName;
   if(Number.isFinite(+data.seed))SEED=+data.seed;
   if(Number.isFinite(+data.dayTick))dayTick=+data.dayTick;
-  if(Array.isArray(data.edits)){edits.length=0;for(const e of data.edits)if(Array.isArray(e)&&e.length>=4)edits.push([+e[0],+e[1],+e[2],+e[3]])}
+  if(Array.isArray(data.edits)){edits.length=0;editsN.length=0;for(const e of data.edits)if(Array.isArray(e)&&e.length>=4)edits.push([+e[0],+e[1],+e[2],+e[3],0]);if(Array.isArray(data.netherEdits))for(const e of data.netherEdits)if(Array.isArray(e)&&e.length>=4)editsN.push([+e[0],+e[1],+e[2],+e[3],1])}
   try{reinitSim(SEED)}catch(e){log('SIM yenileme: '+e.message)}
   try{if(SIM&&typeof SIM.restore==='function'&&Array.isArray(data.mobs))SIM.restore(data.mobs)}catch(e){log('Mob yükleme: '+e.message)}
 }
@@ -55,7 +55,7 @@ function persistActiveWorld(){
     let mobs=[];
     try{if(SIM&&typeof SIM.serialize==='function')mobs=SIM.serialize();else if(SIM&&Array.isArray(SIM.mobs))mobs=SIM.mobs.map(m=>({id:m.id,t:m.t,x:m.x,y:m.y,z:m.z,yaw:m.yaw,hp:m.hp,v:m.v||0}))}catch(e){}
     WorldsApi.saveWorld(activeWorldName,Object.assign({},prev,{
-      seed:SEED,dayTick,edits:edits.slice(),mobs,savedAt:Date.now()
+      seed:SEED,dayTick,edits:edits.slice(),netherEdits:editsN.slice(),mobs,savedAt:Date.now()
     }));
     WorldsApi.saveServer(activeWorldName,{name:activeWorldName,seed:SEED,requirePassword,edits:edits.slice(),dayTick,mobs,savedAt:Date.now()});
   }catch(e){log('Kayıt hatası: '+e.message)}
@@ -81,7 +81,7 @@ const REASON={envanter_dolu:'Envanter dolu: sıvı alınamadı',sivi_izinli_degi
 const configuredStartTick=Number(cfgNow().dunya_ayarlari?.gun_dongusu?.baslangic);
 let dayTick=Number.isFinite(configuredStartTick)?configuredStartTick:1000,lastDayAt=Date.now(),sleepDoneAt=0,sleepSerial=0;
 const daySettings=()=>{const d=cfgNow().dunya_ayarlari?.gun_dongusu||{};return {tps:Math.max(1,Math.min(200,Number(d.tick_saniye)||20)),len:Math.max(1200,Math.min(240000,Number(d.gun_tick)||24000))}};
-const players={},chat=[],chests={},edits=[],lastInfo={},netSnapshotCache=new Map(),MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.gif':'image/gif','.svg':'image/svg+xml','.mp3':'audio/mpeg','.ogg':'audio/ogg','.wav':'audio/wav','.json':'application/json; charset=utf-8'};let port=0,closing=false;const tps={};let tpN=0;
+const players={},chat=[],chests={},edits=[],editsN=[],lastInfo={},netSnapshotCache=new Map(),MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.gif':'image/gif','.svg':'image/svg+xml','.mp3':'audio/mpeg','.ogg':'audio/ogg','.wav':'audio/wav','.json':'application/json; charset=utf-8'};let port=0,closing=false;const tps={};let tpN=0;
 // Işınlanma yalnızca sunucu komutu/ölme ile olur; istemci onaylayana (ack) kadar tekrar gönderilir.
 function teleport(id,x,y,z){const pl=players[id];if(!pl)return;pl.x=x;pl.y=y;pl.z=z;tps[id]={x,y,z,n:++tpN}}
 function respawnP(id,msg){const v=players[id];if(!v||v.dead)return;delete v.sleep;sleepDoneAt=0;say('Sunucu',msg);v.health=0;v.dead=true} // ölü: istemci ölüm ekranını gösterir, 'respawn' eylemini bekler
@@ -311,7 +311,7 @@ const now=Date.now();
  }
  if(tps[id]&&Number(q.ack)>=tps[id].n)delete tps[id];const tp=tps[id];
  const rest=q._restored;
- players[id]={...(old||{}),name,x:tp?tp.x:(old?.sleep?old.x:(rest?rest.x:Number(q.x)||0)),y:tp?tp.y:(old?.sleep?old.y:(rest?rest.y:Number(q.y)||0)),z:tp?tp.z:(old?.sleep?old.z:(rest?rest.z:Number(q.z)||0)),yaw:Number(q.yaw)||(rest?rest.yaw:0)||0,pitch:Number(q.pitch)||(rest?rest.pitch:0)||0,sneak:!!q.sneak,swg:Number(q.swg)||0,health:old?.health??(rest&&rest.health!=null?rest.health:20),t:now,held:q.held||0};const PL=players[id];Object.assign(PL,{dev,ip,local,host:String(req.headers.host||'')});PL.sel=Math.max(0,Math.min(8,(+q.sel)|0));
+ players[id]={...(old||{}),name,x:tp?tp.x:(old?.sleep?old.x:(rest?rest.x:Number(q.x)||0)),y:tp?tp.y:(old?.sleep?old.y:(rest?rest.y:Number(q.y)||0)),z:tp?tp.z:(old?.sleep?old.z:(rest?rest.z:Number(q.z)||0)),yaw:Number(q.yaw)||(rest?rest.yaw:0)||0,pitch:Number(q.pitch)||(rest?rest.pitch:0)||0,sneak:!!q.sneak,swg:Number(q.swg)||0,health:old?.health??(rest&&rest.health!=null?rest.health:20),t:now,held:q.held||0};const PL=players[id];Object.assign(PL,{dev,ip,local,host:String(req.headers.host||'')});PL.sel=Math.max(0,Math.min(8,(+q.sel)|0));if(q.dim!==undefined)PL.dim=(+q.dim)|0;else if(PL.dim===undefined)PL.dim=0;
  if(!old){PL.cr=!!(rest&&rest.cr);if(rest&&Array.isArray(rest.inv))PL.inv=rest.inv;if(rest&&Array.isArray(rest.arm))PL.arm=rest.arm;PL._spawnRestored=!!rest}
  // oyun modu yalnızca sunucunun admin komutuyla değiştirilir (ilk girişte kayıtlı creative hariç)
  const cur=players[adminId];
@@ -327,7 +327,7 @@ const now=Date.now();
    // tek kullanımlık anahtarla admin olabilir. IP/link ile katılanlar olamaz.
    say('Sunucu',`${name} Oyuna Katıldı`);
  }
- if(q.chests&&typeof q.chests==='object'){const cj=JSON.stringify(q.chests);if(cj!=='{}'){Object.assign(chests,q.chests);const nj=JSON.stringify(chests);if(nj!==chestsJson){chestsJson=nj;chestVer++}}}for(const e of q.edits||[])if(Array.isArray(e)&&e.length===4&&e.every(Number.isFinite)){const prev=SIM?SIM.w.get(e[0],e[1],e[2]):0;edits.push(e);if(SIM)SIM.w.set(e[0],e[1],e[2],e[3]);if((prev===37||prev===38)&&e[3]===0){for(const sp of Object.values(players)){if(!sp.sleep)continue;const dx=Math.abs(sp.sleep.x-e[0]),dy=Math.abs(sp.sleep.y-e[1]),dz=Math.abs(sp.sleep.z-e[2]);if(dy===0&&dx+dz<=1){delete sp.sleep;sleepDoneAt=0;note(Object.keys(players).find(k=>players[k]===sp),'Yatak kırıldı; uyandırıldın.')}}}PL.recent.push({x:e[0],y:e[1],z:e[2],prev,now:e[3],t:now})} // önceki blok kaydedilir: aşınma yalnızca gerçekten kırılmış bloklar için
+ if(q.chests&&typeof q.chests==='object'){const cj=JSON.stringify(q.chests);if(cj!=='{}'){Object.assign(chests,q.chests);const nj=JSON.stringify(chests);if(nj!==chestsJson){chestsJson=nj;chestVer++}}}for(const e of q.edits||[])if(Array.isArray(e)&&e.length>=4&&e.length<=5&&e.slice(0,4).every(Number.isFinite)){const ed=e.length>4?(+e[4]|0):((players[id]&&players[id].dim)|0);const prev=(ed===0&&SIM)?SIM.w.get(e[0],e[1],e[2]):0;const row=[+e[0],+e[1],+e[2],+e[3],ed];(ed===1?editsN:edits).push(row);if(ed===0&&SIM)SIM.w.set(e[0],e[1],e[2],e[3]);if((prev===37||prev===38)&&e[3]===0){for(const sp of Object.values(players)){if(!sp.sleep)continue;const dx=Math.abs(sp.sleep.x-e[0]),dy=Math.abs(sp.sleep.y-e[1]),dz=Math.abs(sp.sleep.z-e[2]);if(dy===0&&dx+dz<=1){delete sp.sleep;sleepDoneAt=0;note(Object.keys(players).find(k=>players[k]===sp),'Yatak kırıldı; uyandırıldın.')}}}PL.recent.push({x:e[0],y:e[1],z:e[2],prev,now:e[3],t:now})} // önceki blok kaydedilir: aşınma yalnızca gerçekten kırılmış bloklar için
  if(PL.recent.length>64)PL.recent.splice(0,PL.recent.length-64);
  if(!lastInfo[id]||now-lastInfo[id]>1000){lastInfo[id]=now;log(`[OYUNCU] ${name} | XYZ ${players[id].x.toFixed(1)}, ${players[id].y.toFixed(1)}, ${players[id].z.toFixed(1)} | Yön: ${players[id].yaw.toFixed(2)} | Elde: ${players[id].held} | Can: ${players[id].health}`)}
  for(const m of q.say||[]){const t=String(m).slice(0,200);if(!t)continue;if(t.startsWith('/'))command(id,t);else say(name,t)}
@@ -338,7 +338,7 @@ const now=Date.now();
  for(const a of q.actions||[])if(q.id&&players[String(q.id)])mobAct(String(q.id),a,players[String(q.id)]);
  for(const[id,p]of Object.entries(players))if(now-p.t>12000){say('Sunucu',`${p.name} Oyundan Ayrıldı`);delete players[id];delete tps[id];netSnapshotCache.delete(id)}
  const active=Object.values(players).filter(p=>now-p.t<4000&&!p.dead),allSleeping=active.length>0&&active.every(p=>p.sleep);if(allSleeping){if(!sleepDoneAt)sleepDoneAt=now;if(now-sleepDoneAt>=5000){const ds=daySettings();dayTick=1000;for(const p of active)delete p.sleep;sleepDoneAt=0;sleepSerial++;}}else sleepDoneAt=0;
- const since=Math.max(0,Number(q.since)||0),result={kb:takeKb(q.id),seed:SEED,dayTick,sleepSerial,sleeping:!!players[q.id]?.sleep,mobs:syncSnapshots(q.id,players[q.id],now).mobs,give:take(q.id),deaths:players[q.id]?.deaths||0,players:pubPlayers(),inv:players[q.id]?.pend||[],wv:players[q.id]?.wv||0,notes:takeNotes(q.id),chat:chatFor(q.cs,q.id),ct:chatTotal,health:players[q.id]?.health??20,dead:!!players[q.id]?.dead,admin:!!players[q.id]?.admin,commandReady:!!(adminId&&players[adminId]&&now-(players[adminId].t||0)<4000),cr:!!players[q.id]?.cr,items:syncSnapshots(q.id,players[q.id],now).items,...(Number(q.cv)===chestVer?{}:{chests}),cv:chestVer,edits:edits.slice(since),n:edits.length,tp:tps[q.id]||null};return result
+ const since=Math.max(0,Number(q.since)||0),result={kb:takeKb(q.id),seed:SEED,dayTick,sleepSerial,sleeping:!!players[q.id]?.sleep,mobs:syncSnapshots(q.id,players[q.id],now).mobs,give:take(q.id),deaths:players[q.id]?.deaths||0,players:pubPlayers(),inv:players[q.id]?.pend||[],wv:players[q.id]?.wv||0,notes:takeNotes(q.id),chat:chatFor(q.cs,q.id),ct:chatTotal,health:players[q.id]?.health??20,dead:!!players[q.id]?.dead,admin:!!players[q.id]?.admin,commandReady:!!(adminId&&players[adminId]&&now-(players[adminId].t||0)<4000),cr:!!players[q.id]?.cr,items:syncSnapshots(q.id,players[q.id],now).items,...(Number(q.cv)===chestVer?{}:{chests}),cv:chestVer,edits:(()=>{const d=(players[q.id]&&players[q.id].dim)|0;const src=d===1?editsN:edits;return src.slice(since)})(),n:(()=>{const d=(players[q.id]&&players[q.id].dim)|0;return (d===1?editsN:edits).length})(),tp:tps[q.id]||null};return result
 }
 
 function handler(req,res){
@@ -498,7 +498,21 @@ function boomS(o){for(const e of o.changes){edits.push(e);const k=e[0]+','+e[1]+
   for(const[i,n,d=0,x,y,z]of o.drops)spawnItem(i,n,d,x,y,z,(Math.random()-.5)*3,3,(Math.random()-.5)*3,.5);
   for(const r of o.players){const v=players[r.id];if(!v||v.dead||v.cr)continue;if(r.kx||r.kz)knock(v,r.kx,r.kz);hurtP(r.id,armorCut(v,r.damage),'TNT patlamasında öldün.')}}
 function mobAct(id,a,p){
-  if(a.type==='ignite'){const x=Math.floor(+a.x),y=Math.floor(+a.y),z=Math.floor(+a.z);if(SIM&&!p.dead&&heldId(p)===160&&Math.hypot(x-p.x,y-p.y,z-p.z)<8&&SIM.w.get(x,y,z)===39){SIM.ignite(x,y,z);edits.push([x,y,z,40])}return}
+  if(a.type==='ignite'){const x=Math.floor(+a.x),y=Math.floor(+a.y),z=Math.floor(+a.z);if(SIM&&!p.dead&&heldId(p)===160&&Math.hypot(x-p.x,y-p.y,z-p.z)<8&&SIM.w.get(x,y,z)===39){SIM.ignite(x,y,z);edits.push([x,y,z,40,0])}return}
+  if(a.type==='portal'){
+    // Boyut geçişi: istemci hedefi gönderir, sunucu oyuncu dim bilgisini günceller
+    if(p.dead)return;const to=(+a.to)|0;if(to!==0&&to!==1)return;
+    p.dim=to;const tx=+a.tx||0,ty=+a.ty||32,tz=+a.tz||0;
+    p.x=tx+.5;p.y=ty;p.z=tz+.5;
+    note(id, to===1?'Nether boyutuna geçildi':'Dünya boyutuna geçildi');
+    // portal yanıtı bir sonraki tick'te tp ile gider
+    tps[id]={x:p.x,y:p.y,z:p.z,n:++tpN,portal:{dim:to,x:p.x,y:p.y,z:p.z}};
+    log(`[PORTAL] ${p.name} -> dim ${to} @ ${tx},${ty},${tz}`);
+    return}
+  if(a.type==='portal_light'){
+    // Ateşleme istemcide portal oluşturur; sunucu gelen blok editlerini dim ile kaydeder
+    return}
+
   if(a.type==='mobhit'&&SIM){if(p.dead)return;const m=SIM.mobs.find(x=>x.id===a.id);if(!m)return;if(Math.hypot(m.x-p.x,m.y+.5-(p.y+1.2),m.z-p.z)>4.5)return;
     const now=Date.now();if(now-(p.lastMob||0)<350)return;p.lastMob=now;
     const dmg=EsyaLib.weaponDamage(cfgNow(),heldId(p));applyWear(id,p,'saldiri');const d=SIM.hit(m,dmg,p.x,p.z);if(d)d.forEach(([i,n,dur=0])=>spawnItem(i,n,dur,m.x,m.y+.4,m.z,(Math.random()-.5)*3,3,(Math.random()-.5)*3,.5))}
