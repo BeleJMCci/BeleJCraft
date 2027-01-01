@@ -564,7 +564,10 @@ function rayLiquid(){const ex=P.x,ey=P.y+eyeHeight(),ez=P.z,cp=Math.cos(P.pitch)
 function liquidTake(s){if(!itemCfg(s.id).sivi_alir)return false;const lq=rayLiquid();if(!lq)return false;const[x,y,z]=lq.hit;
   if(Net.on){startSwing();Net.actions.push({type:'use_liquid',mode:'take',x,y,z,itemId:s.id});return true}
   const r=EsyaLib.planTake(GORSEL.cfg,slots,sel,lq.id);if(!r.ok){liquidFail(r.reason);return true} // önce envanter planı; olmazsa dünya DEĞİŞMEZ (sıvı kaybolmaz)
-  startSwing();EsyaLib.applyPatches(slots,r.patches);edit(x,y,z,0);drawHot();if(invOpen)renderInv();return true}
+  startSwing();EsyaLib.applyPatches(slots,r.patches);
+  // Cam şişe gibi sivi_tuketmez: kaynak sıvı blok silinmez
+  if(!itemCfg(s.id).sivi_tuketmez)edit(x,y,z,0);
+  drawHot();if(invOpen)renderInv();return true}
 function liquidPlace(s){const fi=EsyaLib.filledInfo(GORSEL.cfg,s.id);if(!fi)return false;if(!target||!target.prev)return true;const[x,y,z]=target.prev;
   if(Net.on){startSwing();Net.actions.push({type:'use_liquid',mode:'place',x,y,z,itemId:s.id});return true}
   if(world.get(x,y,z)!==0){liquidFail('hedef_dolu');return true}
@@ -783,12 +786,12 @@ function attackPlayer(id){const h=takeHit(),o=Net.others[id];if(h.crit&&o)critFx
 // Açlık, can, moblar, ekran sarsıntısı
 Object.assign(NAMES,{24:'Yün',145:'Çiğ Biftek',146:'Çiğ Koyun Eti',147:'Pişmiş Biftek',148:'Pişmiş Koyun Eti'});
 // Yenilebilir eşyalar artık gorseller.json'dan okunur (EsyaLib.foodInfo): aclik (doyurma, negatif olabilir), yeme_can (+ can verir / - can alır), tokluk.
-const foodOf=id=>{const m=itemMetaOf(id);if(m&&m.yenilebilir)return{aclik:Number(m.aclik)||0,can:Number(m.yeme_can)||0,tokluk:Math.max(0,(Number(m.aclik)||0)*1.2),tokken_yenebilir:true};return EsyaLib.foodInfo(GORSEL.cfg,id)};
+const foodOf=id=>{const m=itemMetaOf(id);if(m&&m.yenilebilir)return{aclik:Number(m.aclik)||0,can:Number(m.yeme_can)||0,tokluk:Math.max(0,(Number(m.aclik)||0)*1.2),tokken_yenebilir:true};const fi=EsyaLib.foodInfo(GORSEL.cfg,id);if(fi){const r=itemCfg(id);if(r&&r.tokken_yenebilir)fi.tokken_yenebilir=true;return fi}return null};
 const canEat=fd=>food<20||fd.tokken_yenebilir||fd.aclik<0||fd.can!==0; // açlık doluyken yalnızca can/zehir etkisi olan ya da açlık azaltan eşyalar yenir
 let dead=false,burnT=0,lavaT=.5,blockHurtT=0,rspPend=false,hp=20,food=20,sat=5,exh=0,regenT=0,starveT=0,eatP=0,mouseR=false,shake=0,tilt=1,bobT=0,bobA=0,sprintK=0,lastH=20,fallPeak=0,wasAir=false,atkCd=0,lx=P.x,lz=P.z,hudKey='';
 const sim=new MobSim(world);sim.onlyLoaded=true;const health=()=>Net.on?(Net.health??20):hp,mobList=()=>Net.on?Net.mobs:sim.list(P,96);
 function heal(a){if(Net.on)Net.actions.push({type:'heal',amount:a});else hp=Math.min(playerMaxHp(),hp+a)}
-function hurt(a){if(dead||creative)return;const red=Math.min(.8,armorDefense()*.04);a=Math.max(.5,a*(1-red));if(Net.on)Net.actions.push({type:'hurt',amount:a});else{hp=Math.max(0,hp-a);if(hp<=0)die()}}
+function hurt(a){if(dead||creative)return;const red=Math.min(.8,armorDefense()*.04);a=Math.max(.5,a*(1-red));if(window.BeleSes)BeleSes.event('player',{});if(Net.on)Net.actions.push({type:'hurt',amount:a});else{hp=Math.max(0,hp-a);if(hp<=0)die()}}
 function respawn(){localDeathFx=null;localDeathT=0;me.rotation.z=0;me.visible=false;dead=false;burnT=0;lavaT=.5;hp=playerMaxHp();food=20;sat=5;exh=0;P.x=SP.x;P.z=SP.z;P.y=SP.y;P.vx=P.vy=P.vz=0;P.fly=false;lastH=20;fallPeak=P.y;wasAir=false;
   if(Net.on){rspPend=true;Net.actions.push({type:'respawn'})}}
 function onRespawn(){food=20;sat=5;exh=0;lastH=20;burnT=0;lavaT=.5}
@@ -808,7 +811,17 @@ function survival(dt,inW){
     else if(food>=18&&h<20){regenT+=dt;if(regenT>=4){regenT=0;heal(1);exh+=6}}
     else if(food<=0){regenT=0;starveT+=dt;if(starveT>=4){starveT=0;if(h>1)hurt(1)}}else regenT=0;
     const fd=foodOf(held());
-    if(mouseR&&fd&&canEat(fd)){eatP+=dt;if(eatP>=1.6){eatP=0;const s=slots[sel];if(!--s.n)slots[sel]=null;drawHot();
+    if(mouseR&&fd&&canEat(fd)){
+      // Yeme / içme sesi (sürekli tutarken aralıklı tetiklenir)
+      if(window.BeleSes)BeleSes.event('item',{item:held()});
+      eatP+=dt;if(eatP>=1.6){eatP=0;const s=slots[sel];const cfgItem=itemCfg(s&&s.id);
+      const after=cfgItem&&cfgItem.yeme_sonrasi!=null?+cfgItem.yeme_sonrasi:null;
+      if(after&&Number.isFinite(after)){
+        // Su şişesi gibi: içince boş kaba dönüş
+        if(s.n<=1){slots[sel]={id:after,n:1,d:0}}
+        else{s.n--;if(!addItem(after,1,0)){/* envanter doluysa yine de düşür */}}
+      }else{if(!--s.n)slots[sel]=null}
+      drawHot();
       if(fd.aclik>=0){food=Math.min(20,food+fd.aclik);sat=Math.min(food,sat+fd.tokluk)}else{food=Math.max(0,food+fd.aclik);sat=Math.min(sat,food)}
       if(fd.can>0)heal(fd.can);else if(fd.can<0)hurt(-fd.can)}}else eatP=0}
   if(P.ground||inW||P.fly||creative){const d=fallPeak-P.y;if(wasAir&&d>3&&!inW&&!P.fly&&!creative){
@@ -988,7 +1001,7 @@ function tickItems(dt){const t=performance.now()/1000;
     it.m.position.set(it.x,it.y+.17+Math.sin(t*2+it.ph)*.05,it.z);it.m.rotation.y=t*1.2+it.ph;
     if(state!='play'||dead||it.age<it.delay||dx*dx+dz*dz>1.7||it.y<P.y-.9||it.y>P.y+1.9)continue;
     if(Net.on){if(canFit(it.id,it.n)&&it.age-(it.rq??-9)>1){it.rq=it.age;Net.actions.push({type:'pickup',eid})}}
-    else{const left=addItem(it.id,it.n,it.d);if(left<it.n){it.n=left;if(!left)killItem(eid)}}}}
+    else{const left=addItem(it.id,it.n,it.d);if(left<it.n){if(window.BeleSes)BeleSes.event('pickup',{});it.n=left;if(!left)killItem(eid)}}}}
 function syncItems(list){const seen=new Set();
   for(const[eid,id,n,d,x,y,z,vx,vy,vz,age,dl]of list){seen.add(eid);if(goneItems.has(eid))continue;const it=ITEMS.get(eid);if(it){it.n=n;continue}putItem(eid,id,n,d,x,y,z,vx,vy,vz,dl,age)}
   for(const eid of[...ITEMS.keys()])if(typeof eid=='number'&&!seen.has(eid))killItem(eid)}

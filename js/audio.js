@@ -48,6 +48,10 @@
      if(c==='canli'&&(s.canlilar||[]).map(String).includes(String(detail.mob))){
        if((s.canli_eylem||'hasar')===detail.action){const now=performance.now(),gap=Math.max(.1,Number(s.canli_aralik)||5)*1000;if(detail.action!=='sureli'||now-(A.last.get(id)||0)>=gap){A.last.set(id,now);play(s,id,false,false)}}
      }
+    if((c==='pickup'&&kind==='pickup')||(c==='player'&&kind==='player')){
+      const now=performance.now(),gap=Math.max(0.05,Number(s.aralik)||0.15)*1000;
+      if(now-(A.last.get(id)||0)>=gap){A.last.set(id,now);play(s,id,false,false)}
+    }
    }
  }
  window.BeleSes={menu(){A.mode='menu';A.playing=false;A.enabled=A.unlocked;refresh()},

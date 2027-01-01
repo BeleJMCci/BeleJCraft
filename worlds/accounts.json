@@ -12,5 +12,40 @@
     "hash": null,
     "data": null,
     "createdAt": 1798535745057
+  },
+  "sa": {
+    "name": "sa",
+    "salt": null,
+    "hash": null,
+    "data": null,
+    "createdAt": 1798608323400
+  },
+  "memış alış": {
+    "name": "MEMIŞ ALIŞ",
+    "salt": null,
+    "hash": null,
+    "data": null,
+    "createdAt": 1798608343176
+  },
+  "canthemır": {
+    "name": "CANTHEMIR",
+    "salt": null,
+    "hash": null,
+    "data": null,
+    "createdAt": 1798609273953
+  },
+  "osmanlı": {
+    "name": "Osmanlı",
+    "salt": null,
+    "hash": null,
+    "data": null,
+    "createdAt": 1798609298351
+  },
+  "yusufun kızı (ya": {
+    "name": "Yusufun Kızı (Ya",
+    "salt": null,
+    "hash": null,
+    "data": null,
+    "createdAt": 1798609448057
   }
 }

@@ -536,7 +536,9 @@ function liquidAct(id,a,p){if(p.dead||!p.inv||!SIM)return;const cfg=cfgNow(),x=M
   if(a.mode==='take'){const r=EsyaLib.rec(cfg,s.id);if(!r||!r.sivi_alir)return fail(REASON.sivi_alamaz);
     const b=SIM.w.get(x,y,z);if(!EsyaLib.isLiquid(cfg,b))return fail(REASON.sivi_degil); // başkası az önce aldıysa blok artık yok → ikinci oyuncu alamaz
     const plan=EsyaLib.planTake(cfg,p.inv,p.sel,b);if(!plan.ok)return fail(REASON[plan.reason]||'İşlem yapılamadı');
-    SIM.w.set(x,y,z,0);edits.push([x,y,z,0]);commit(id,p,plan.patches);log(`[SIVI] ${p.name} ${x},${y},${z} sıvı #${b} aldı -> ${itemName(cfg,plan.item)}`)}
+    // sivi_tuketmez (cam şişe): kaynak sıvı silinmez
+    if(!r.sivi_tuketmez){SIM.w.set(x,y,z,0);edits.push([x,y,z,0])}
+    commit(id,p,plan.patches);log(`[SIVI] ${p.name} ${x},${y},${z} sıvı #${b} aldı -> ${itemName(cfg,plan.item)}${r.sivi_tuketmez?' (kaynak kaldı)':''}`)}
   else if(a.mode==='place'){const fi=EsyaLib.filledInfo(cfg,s.id);if(!fi)return fail(REASON.dolu_kap_degil);
     if(SIM.w.get(x,y,z)!==0)return fail('Sıvı buraya bırakılamaz');
     const plan=EsyaLib.planPlace(cfg,p.inv,p.sel);if(!plan.ok)return fail(REASON[plan.reason]||'İşlem yapılamadı');
